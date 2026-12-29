@@ -57,6 +57,9 @@ th:first-child,td:first-child{text-align:left;white-space:normal}
 .ev{background:#fff;border-radius:14px;padding:12px 14px;margin:10px 0;position:relative}
 .ev:before{content:"";position:absolute;left:-22px;top:16px;width:11px;height:11px;border-radius:50%;background:var(--bg);border:3px solid #fff}
 .ev.gold{background:#fff6d8}
+.ev.rep{background:#0b1826;color:#fff}
+.ev.rep .muted{color:#a9bccf}
+.play{width:38px;height:38px;border-radius:50%;background:var(--acc);color:#3a2a00;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
 .ev.start{background:var(--bg2);color:var(--on)}
 .ev.start .muted{color:var(--onm)}
 .ev.end{background:linear-gradient(135deg,#fff6d8,#ffe9a3);border:2px solid var(--acc)}
@@ -104,6 +107,8 @@ label.lb{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercas
 .gt td.l{text-align:left;width:42%}.gt td.r{text-align:right;width:42%}.gt td.c{text-align:center;font-weight:900;width:16%}
 .gt th{text-align:center}.gt th:first-child{text-align:left}.gt th:last-child{text-align:right}
 #mbtn{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:5;display:none}
+#rpbar{position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:none;justify-content:center;gap:10px;z-index:6}
+#rpbar .btn{margin:0;padding:11px 18px;font-size:15px}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#0b1826;color:#fff;padding:11px 18px;border-radius:20px;font-weight:700;font-size:14px;z-index:30;display:none;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 </style>
 </head>
@@ -370,7 +375,7 @@ const SFX={
   kick(){thud(0.35,150);swell(0.06,1800,900,1.2,0.005,0.06)},
   goal(){thud(0.5,90);swell(0.25,3000,1200,0.8,0.01,0.35);swell(0.22,700,1100,0.6,0.35,1.8,0.1);swell(0.12,1600,2200,1.5,0.4,1.5,0.15)},
   concede(){thud(0.45,80);swell(0.18,2600,1100,0.8,0.01,0.3);swell(0.16,500,220,0.7,0.25,1.4,0.1)},
-  save(){thud(0.4,120);swell(0.12,900,1400,0.7,0.15,0.7,0.05)},
+  save(){thud(0.22,170);thud(0.07,420,0.02)},
   tick(){thud(0.12,260)}};
 function vib(p){if(SET.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
 
@@ -422,12 +427,13 @@ function matchHeadline(m){
     return `Heartbreak: ${opp} end ${club}'s run in the ${rn}`;
   }
 }
-function ev(text,type){S.events.push({cup:curCup().no,mid:S.matches.length,text,type,t:Date.now()})}
+function ev(text,type){const e={cup:curCup().no,mid:S.matches.length,text,type,t:Date.now()};S.events.push(e);return e}
 function recordMatch(res){
   const cup=curCup(),opp=cup.opps[cup.round],P=S.club.players;
   const m={id:S.matches.length+1,cup:cup.no,round:cup.round,opp,us:res.score[0],them:res.score[1],goals:res.goals,st:res.st,date:Date.now()};
   m.headline=matchHeadline(m);
   S.matches.push(m);
+  m.goals.forEach((g,gi)=>{if(g.rep){let a=0,b=0;for(let i=0;i<=gi;i++)m.goals[i].t===0?a++:b++;const e=ev(`${P[g.p].name} vs ${TM(opp).name} (${a}–${b})`,'rep');e.m=m.id;e.g=gi}});
   const notes=[],before=P.map(p=>({g:p.goals,t:p.touches,s:p.saves}));
   P.forEach((p,i)=>{const st=res.st[i];p.apps++;p.shots+=res.shots[i]||0;p.touches+=res.touches[i]||0;p.saves+=st.sv;p.blocks+=st.bl;p.onT+=st.onT});
   for(const g of m.goals){
@@ -529,7 +535,7 @@ function crest(id,cls){return crestT(id==='us'?clubT():TM(id),cls)}
 function clubT(){return {short:S.club.short,color:S.club.color,name:S.club.name}}
 function pnum(p,c){return `<div class="num" style="background:${c};color:${txtOn(c)}">${p.num}</div>`}
 const stars=n=>`<span style="color:#e0a800">${'★'.repeat(n)}</span><span style="color:#c9d1da">${'★'.repeat(5-n)}</span>`;
-function render(){$('#cv').style.display='none';$('#mbtn').style.display='none';app.style.display='block';const f=SCREENS[ui.scr];app.innerHTML=f?f():''}
+function render(){$('#cv').style.display='none';$('#mbtn').style.display='none';rpBar(null);app.style.display='block';const f=SCREENS[ui.scr];app.innerHTML=f?f():''}
 const SCREENS={};
 SCREENS.home=()=>{const cl=careerList();return `<div class="wrap" style="padding-top:44px">
  <h1>TINY TURF<br><span>LEGENDS</span></h1><div class="sub">tabletop football · 4 v 4 · career mode</div>
@@ -540,20 +546,20 @@ SCREENS.home=()=>{const cl=careerList();return `<div class="wrap" style="padding
  <button class="btn" data-a="quick">⚡ Quick match</button>
  <button class="btn ghost" data-a="settings">⚙️ Settings & backup</button>
  ${cl.length?`<div class="center small onm" style="margin-top:6px">☁️ Last backup: ${ago(SET.lastBackup)}</div>`:''}
- <div class="center small onm" style="margin-top:22px;line-height:1.5">Pull back on one of your players and let go to shoot.<br>First to 3 goals wins.<br><span style="opacity:.6">Version 4.1</span></div></div>`};
+ <div class="center small onm" style="margin-top:22px;line-height:1.5">Pull back on one of your players and let go to shoot.<br>First to 3 goals wins.<br><span style="opacity:.6">Version 4.2</span></div></div>`};
 SCREENS.quick=()=>`<div class="wrap"><div class="top"><button class="back" data-a="home">&#8249;</button><h2>Quick match</h2></div>
  <div class="card"><div class="muted">Your quick match record: <b>${Q.w}W – ${Q.l}L</b> · goals ${Q.gf}–${Q.ga}</div><div class="muted small" style="margin-top:4px">You face a random club. Pick how tough they play.</div></div>
  <button class="btn" data-a="qplay" data-d="1">😊 Easy</button><button class="btn" data-a="qplay" data-d="3">😐 Medium</button><button class="btn" data-a="qplay" data-d="5">😤 Hard</button></div>`;
 SCREENS.settings=()=>{const cl=careerList();return `<div class="wrap"><div class="top"><button class="back" data-a="home">&#8249;</button><h2>Settings</h2></div>
  <div class="card"><div class="row"><b class="sp">Sound</b><button class="btn sm ghost" data-a="tsound">${SET.sound?'On':'Off'}</button></div>
- <div class="row"><b class="sp">Vibration</b><button class="btn sm ghost" data-a="tvib">${SET.vib?'On':'Off'}</button></div></div>
+ <div class="row"><b class="sp">Vibration</b><button class="btn sm ghost" data-a="vtest">Test</button><button class="btn sm ghost" data-a="tvib">${SET.vib?'On':'Off'}</button></div></div>
  <div class="card"><h3>☁️ Backup</h3><div class="muted">Saves every career to a small file. Tap <b>Back up now</b> and pick <b>Drive</b> from the share menu: it uploads by itself, even later if you are offline now.</div>
  <div class="muted small" style="margin:8px 0">Last backup: <b>${ago(SET.lastBackup)}</b></div>
  <button class="btn pri" data-a="share">☁️ Back up now</button>
  <button class="btn sm ghost" data-a="import">📂 Restore from a backup file</button><button class="btn sm ghost" data-a="code">📋 Backup code</button>
  <input type="file" id="impf" accept=".txt,.json,text/plain,application/json" style="display:none"></div>
  ${cl.length?`<div class="card"><h3>Careers</h3>${cl.map(({k,c})=>`<div class="round">${crestT({short:c.club.short,color:c.club.color},'sm')}<span class="sp"><b>${esc(c.club.name)}</b><br><span class="muted small">${plural(c.matches.length,'match','matches')} · ${c.cups.filter(x=>x.status==='won').length} 🏆</span></span><button class="btn sm red" data-a="del" data-k="${esc(k)}">Delete</button></div>`).join('')}</div>`:''}
- <div class="center small onm">Saved data: ${storageOK?'OK ✅':'blocked ⚠️'} · Version 4.1</div></div>`};
+ <div class="center small onm">Saved data: ${storageOK?'OK ✅':'blocked ⚠️'} · Version 4.2</div></div>`};
 let draft=null;
 SCREENS.newcareer=()=>{
   if(!draft){const nm=shuffle(NAMES);draft={name:'',color:CLUB_COLORS[0],pl:[0,1,2,3].map(i=>({name:nm[i],num:[1,4,7,9][i]}))}}
@@ -605,7 +611,7 @@ TABS.story=()=>{
   const out=[];
   for(const c of [...S.cups].reverse()){
     const items=S.matches.filter(m=>m.cup===c.no).map(m=>({k:m.id*2,h:matchCard(m)}))
-      .concat(S.events.filter(e=>e.cup===c.no).map((e,j)=>({k:e.mid*2+1+j*1e-4,h:`<div class="ev ${e.type==='gold'?'gold':''}"><span class="small">${esc(e.text)}</span></div>`})))
+      .concat(S.events.filter(e=>e.cup===c.no).map((e,j)=>({k:e.mid*2+1+j*1e-4,h:e.type==='rep'?`<div class="ev rep" data-a="replay" data-m="${e.m}" data-g="${e.g}"><div class="row"><span class="play">▶</span><div class="sp"><div class="muted small">🎬 Saved goal</div><b>${esc(e.text)}</b></div></div></div>`:`<div class="ev ${e.type==='gold'?'gold':''}"><span class="small">${esc(e.text)}</span></div>`})))
       .sort((a,b)=>b.k-a.k);
     let end='';
     if(c.status!=='live'&&c.final){const f=c.final,aw=awardsWon(c);
@@ -796,7 +802,9 @@ app.addEventListener('click',e=>{
     case 'player':playerModal(+el.dataset.p);break;
     case 'rival':rivalModal(el.dataset.r);break;
     case 'match':matchModal(+el.dataset.m);break;
+    case 'replay':playSaved(+el.dataset.m,+el.dataset.g);break;
     case 'tsound':SET.sound=!SET.sound;saveSet();render();break;
+    case 'vtest':{if(!navigator.vibrate){toast('This browser has no vibration support',4000);break}let ok=false;try{ok=navigator.vibrate([200,100,200])}catch(e){}toast(ok?'Vibration sent. Felt nothing? Then the phone is muting it (see vibration / haptics settings)':'The browser refused the vibration',5000);break}
     case 'tvib':SET.vib=!SET.vib;saveSet();render();break;
     case 'share':shareBackup();break;
     case 'del':{const k=el.dataset.k,c=lsGet(k);if(!c)return;ask(`Delete ${c.club.name}?`,'This deletes this career and all of its stats. It cannot be undone.','Delete career',()=>{try{localStorage.removeItem(k)}catch(e){}IDX.list=IDX.list.filter(x=>x!==k);if(IDX.active===k)IDX.active=null;lsSet(IKEY,IDX);if(curKey===k){S=null;curKey=null}toast('Career deleted');render()});break}
@@ -852,14 +860,14 @@ function startQuick(d){
 function startMatch(o){
   const w=makeWorld();const fm={f:Math.floor(Math.random()*FORMS.length),mx:Math.random()<0.5};resetPositions(w,fm);
   for(let i=0;i<4;i++)w.b[i].reach=REACH[o.klevels[i]||0];
-  M=Object.assign(o,{w,fm,score:[0,0],turn:Math.random()<0.5?0:1,phase:'aim',drag:null,goals:[],shots:[0,0,0,0],touches:[0,0,0,0],st:[0,1,2,3].map(()=>({sv:0,bl:0,onT:0})),fl:[],banner:null,t:0,moveT:0,botT:0,botShot:null,pred:null,turnNo:0,over:false,spin:0});
+  M=Object.assign(o,{w,fm,score:[0,0],turn:Math.random()<0.5?0:1,phase:'aim',drag:null,goals:[],shots:[0,0,0,0],touches:[0,0,0,0],st:[0,1,2,3].map(()=>({sv:0,bl:0,onT:0})),fl:[],banner:null,t:0,moveT:0,botT:0,botShot:null,pred:null,turnNo:0,over:false,spin:0,hist:[],rp:null});
   CAM={z:1,px:0,py:0};
   app.style.display='none';cv.style.display='block';$('#mbtn').style.display='block';resize();
   beginTurn();
 }
 function beginTurn(){M.phase=M.turn===0&&!(window.FC&&FC.auto)?'aim':'bot';M.w.turnNo=++M.turnNo;M.botT=0;M.botShot=null;
   const B=M.w.b[8],mg=BR+4;if(B.x<mg)B.x=mg;if(B.x>FW-mg)B.x=FW-mg;if(!(B.x>ML&&B.x<MR)){if(B.y<mg)B.y=mg;if(B.y>FH-mg)B.y=FH-mg}
-  M.boxStart=inBox(B.x,B.y,0)?0:inBox(B.x,B.y,1)?1:-1;}
+  M.boxStart=inBox(B.x,B.y,0)?0:inBox(B.x,B.y,1)?1:-1;M.tn=M.w.touches.length;M.live=new Set();}
 function creditTouch(){const sh=M.w.shooter;if(sh&&sh.team===0&&M.w.touches.some(t=>t.turn===M.w.turnNo&&t.team===0&&t.i===sh.i))M.touches[sh.i]++}
 /* --- defensive stats --- */
 function reachDist(v){const k=1.1,c=95;return v/k-(c/(k*k))*Math.log(1+k*v/c)}
@@ -867,20 +875,24 @@ function headed(t,team){const gy=team===0?FH:0,vx=t.bvx,vy=t.bvy;if(team===0?vy<
   const tt=(gy-t.by)/vy,xg=t.bx+vx*tt;if(xg<ML-6||xg>MR+6)return false;
   return reachDist(Math.hypot(vx,vy))>Math.hypot(xg-t.bx,gy-t.by)*0.85}
 function floatText(team,i,text){const o=M.w.b[team*4+i];M.fl.push({x:o.x,y:o.y-PR-6,t:0,text,c:M.teams[team].color})}
-function credit(team,i,kind,label){if(team===0)M.st[i][kind]++;if(kind!=='onT'){floatText(team,i,label||(kind==='sv'?'SAVE!':'BLOCK!'));SFX.save();if(team===0)vib([25,30,25])}}
+function credit(team,i,kind,label,quiet){if(team===0)M.st[i][kind]++;if(kind!=='onT'&&!quiet){floatText(team,i,label||(kind==='sv'?'SAVE!':'BLOCK!'));SFX.save();if(team===0)vib([30,40,30])}}
+// shows SAVE!/BLOCK! the moment the ball is stopped (the stats are still settled when the turn ends)
+function liveSaves(){const w=M.w,sh=w.shooter;if(!sh){M.tn=w.touches.length;return}
+  for(;M.tn<w.touches.length;M.tn++){const t=w.touches[M.tn];if(t.turn!==w.turnNo||t.team===sh.team)continue;const def=t.team,key=def*4+t.i;
+    if(M.live.has(key))continue;if((def===0?t.py>FH/2:t.py<FH/2)&&headed(t,def)){M.live.add(key);floatText(def,t.i,inBox(t.px,t.py,def)?'SAVE!':'BLOCK!');SFX.save();if(def===0)vib([30,40,30])}}}
 function analyzeTurn(scored){
   const w=M.w,sh=w.shooter;if(!sh)return;const def=1-sh.team;
   const T=w.touches.filter(t=>t.turn===w.turnNo);let stopped=false;const done=new Set();
   if(scored!==sh.team){
     for(const t of T){if(t.team!==def||done.has(t.i))continue;
       const half=def===0?t.py>FH/2:t.py<FH/2;
-      if(half&&headed(t,def)){done.add(t.i);stopped=true;credit(def,t.i,inBox(t.px,t.py,def)?'sv':'bl')}}
+      if(half&&headed(t,def)){done.add(t.i);stopped=true;credit(def,t.i,inBox(t.px,t.py,def)?'sv':'bl',null,M.live.has(def*4+t.i))}}
   }
   if(M.boxStart===sh.team&&scored!==def){const f=T.find(t=>t.team===sh.team),B=w.b[8];
     if(f&&!inBox(B.x,B.y,sh.team))credit(sh.team,f.i,'sv','CLEAR!')}
   if(scored===sh.team||stopped)credit(sh.team,sh.i,'onT');
 }
-function fire(k,vx,vy){const p=M.w.b[k];p.vx=vx;p.vy=vy;M.w.shooter={team:p.team,i:p.i};M.phase='moving';M.moveT=0;M.drag=null;M.pred=null;if(p.team===0)M.shots[p.i]++;SFX.kick();if(p.team===0)vib(18)}
+function fire(k,vx,vy){const p=M.w.b[k];p.vx=vx;p.vy=vy;M.w.shooter={team:p.team,i:p.i};M.phase='moving';M.moveT=0;M.drag=null;M.pred=null;if(p.team===0)M.shots[p.i]++;SFX.kick();if(p.team===0&&!M.rp)vib(30);M.hist.push({s:p.ball?null:w8(M.w),k,vx,vy});if(M.hist.length>3)M.hist.shift()}
 function onGoal(){
   const w=M.w,team=w.goal===1?0:1;M.score[team]++;
   creditTouch();analyzeTurn(team);
@@ -890,7 +902,8 @@ function onGoal(){
   else if(sh){g.p=sh.i;g.og=true}           // own goal only for the player who took the shot
   else if(last){g.p=last.i;g.og=true}
   if(!g.og){const st=TT.filter(t=>t.team===team&&t.i===g.p).pop();if(st&&(team===0?st.py>FH/2:st.py<FH/2))g.long=true}
-  M.goals.push(g);
+  M.goals.push(g);M.lastTeam=team;
+  if(team===0&&!g.og&&M.hist.length)M.repData={turns:M.hist.slice(),gi:M.goals.length-1,reach:M.w.b.slice(0,4).map(o=>o.reach)};
   const B=w.b[8];if(team===0)B.vy=Math.min(B.vy,-150);else B.vy=Math.max(B.vy,150);M.spin=16;
   const nm=g.og?`Own goal · ${M.names[1-team][g.p]||''}`:(M.names[team][g.p]?`#${M.teams[team].labels[g.p]} ${M.names[team][g.p]}${g.long?' · from distance!':''}`:'');
   M.banner={t:0,text:team===0?'GOAL!':M.teams[1].name.toUpperCase(),sub:team===0?nm:('score'+(nm?' · '+nm:'')),team};
@@ -898,8 +911,8 @@ function onGoal(){
   team===0?SFX.goal():SFX.concede();
 }
 function afterGoal(){
-  if(M.score[0]>=3||M.score[1]>=3){M.over=true;const r={score:M.score.slice(),goals:M.goals,shots:M.shots,touches:M.touches,st:M.st};const cb=M.onEnd;M=null;cv.style.display='none';cb(r);return}
-  const conceded=M.banner.team===0?1:0;resetPositions(M.w,M.fm);M.turn=conceded;M.banner=null;beginTurn();
+  if(M.score[0]>=3||M.score[1]>=3){M.over=true;const r={score:M.score.slice(),goals:M.goals,shots:M.shots,touches:M.touches,st:M.st};const cb=M.onEnd;M=null;cv.style.display='none';rpBar(null);cb(r);return}
+  const conceded=M.lastTeam===0?1:0;resetPositions(M.w,M.fm);M.hist=[];M.repData=null;M.turn=conceded;M.banner=null;beginTurn();
 }
 function goalStep(w,dt){
   const B=w.b[8],top=w.goal===1;
@@ -918,7 +931,8 @@ function tick(dt){
   if(M.phase==='moving'){
     M.acc=(M.acc||0)+dt*sp;let n=0;
     while(M.acc>=DT&&n<400){step(w,DT);M.acc-=DT;n++;if(w.goal)break}
-    if(w.hit>40&&performance.now()-lastSnd>55){SFX.hit(w.hit);if(w.hit>500)vib(Math.min(30,Math.round(w.hit/30)));lastSnd=performance.now()}w.hit=0;
+    liveSaves();
+    if(w.hit>40&&performance.now()-lastSnd>55){SFX.hit(w.hit);if(w.hit>500)vib(Math.min(45,Math.round(w.hit/20)));lastSnd=performance.now()}w.hit=0;
     M.moveT+=dt*sp;{const B=w.b[8];B.ang=(B.ang||0)+Math.hypot(B.vx,B.vy)/BR*dt*sp}
     if(w.goal){onGoal();return}
     if(!moving(w)||M.moveT>9){for(const o of w.b){o.vx=o.vy=0}M.acc=0;creditTouch();analyzeTurn(-1);M.turn=1-M.turn;beginTurn()}
@@ -927,9 +941,61 @@ function tick(dt){
     if(!M.botShot&&M.botT>0.45){const sk=M.turn===1?M.skill:((window.FC&&FC.mySkill)||0.9);M.botShot=aiChoose(w,M.turn,sk)}
     if(M.botShot&&M.botT>1.1){const b=M.botShot;fire(b.k,b.vx,b.vy)}
   }else if(M.phase==='goal'){
-    const gd=dt*sp;M.banner.t+=gd;goalStep(w,gd);if(M.banner.t>3.1)afterGoal();
+    const gd=dt*sp;M.banner.t+=gd;goalStep(w,gd);if(M.repData&&!(window.FC&&FC.auto)){if(M.banner.t>2.5)startReplay()}else if(M.banner.t>3.1)afterGoal();
+  }else if(M.phase==='replay'){rpTick(dt);
   }
 }
+
+/* ================== REPLAYS ==================
+   A replay is re-simulated, not recorded: for each of the last 3 turns we keep where everything stood and the shot taken.
+   Kept in memory only; a goal you save is stored compactly (about 0.4 KB), anything else is thrown away. */
+function w8(w){return w.b.map(o=>[o.x,o.y])}
+const rnd2=(v,d)=>{const f=Math.pow(10,d);return Math.round(v*f)/f};
+function encodeRep(R){
+  for(const d of [1,2,4,null]){
+    const t=R.turns.map(x=>[x.k,...[x.vx,x.vy].map(v=>d==null?v:rnd2(v,d)),...x.s.flat().map(v=>d==null?v:rnd2(v,d))]);
+    const e={t};if(R.reach.some(r=>r))e.r=R.reach;
+    const D=decodeRep(e),L=D.turns[D.turns.length-1],w=repWorld(L,D.reach);
+    for(let i=0;i<3000&&!w.goal&&moving(w);i++)step(w,DT);
+    if(w.goal===1)return e}
+  return null}
+function decodeRep(e){return {turns:e.t.map(a=>({k:a[0],vx:a[1],vy:a[2],s:Array.from({length:9},(_,i)=>[a[3+i*2],a[4+i*2]])})),reach:e.r||[0,0,0,0]}}
+function repWorld(T,reach){const w=makeWorld();w.real=false;w.b.forEach((o,i)=>{o.x=T.s[i][0];o.y=T.s[i][1]});for(let i=0;i<4;i++)w.b[i].reach=reach[i]||0;
+  w.turnNo=1;w.b[T.k].vx=T.vx;w.b[T.k].vy=T.vy;w.shooter={team:w.b[T.k].team,i:w.b[T.k].i};return w}
+function rpLoad(R){const T=R.turns[R.i];R.w=repWorld(T,R.reach);R.ph='move';R.t=0;R.acc=0;SFX.kick()}
+function startReplay(view){
+  const D=M.repData;M.repData=null;M.banner=null;M.phase='replay';M.fl=[];
+  M.rp={turns:D.turns,reach:D.reach,gi:D.gi,i:0,slow:false,view:!!view};rpLoad(M.rp);
+  rpBar(view?'view':M.mode==='career'?'save':'skip');
+}
+function rpTick(dt){const R=M.rp;if(!R||R.ph==='done')return;const e=dt*(R.slow?0.4:1),w=R.w;R.t+=e;
+  if(R.ph==='move'){R.acc+=e;let n=0;while(R.acc>=DT&&n<400){step(w,DT);R.acc-=DT;n++;if(w.goal)break}
+    if(w.hit>40&&performance.now()-lastSnd>55){SFX.hit(w.hit);lastSnd=performance.now()}w.hit=0;
+    const B=w.b[8];B.ang=(B.ang||0)+Math.hypot(B.vx,B.vy)/BR*e;
+    if(w.goal){const top=w.goal===1;if(top)B.vy=Math.min(B.vy,-150);else B.vy=Math.max(B.vy,150);M.spin=16;R.ph='net';R.t=0;if(!R.slow)SFX.goal();else thud(0.4,80);return}
+    if(!moving(w)||R.t>9){if(R.i<R.turns.length-1){R.i++;rpLoad(R)}else rpNext(R)}}
+  else if(R.ph==='net'){goalStep(w,e);if(R.t>(R.slow?0.65:1.1))rpNext(R)}}
+function rpNext(R){if(!R.slow){R.slow=true;R.i=R.turns.length-1;rpLoad(R)}else{R.ph='done';if(R.view){rpBar('viewdone')}else endReplay()}}
+function endReplay(){if(!M||!M.rp)return;const v=M.rp.view;M.rp=null;rpBar(null);if(v)return;afterGoal()}
+function saveReplay(){const R=M&&M.rp;if(!R||M.mode!=='career')return;const e=encodeRep(R);
+  if(!e){toast('Sorry, this goal could not be saved');return}M.goals[R.gi].rep=e;vib(30);rpBar('saved');toast('Goal saved: it will be in your story after the match')}
+let RPB=null;
+function rpBar(mode){if(!RPB){RPB=document.createElement('div');RPB.id='rpbar';document.body.appendChild(RPB);
+    RPB.addEventListener('click',e=>{const a=e.target.dataset.r;if(a==='skip')endReplay();else if(a==='save')saveReplay();else if(a==='close')closeViewer();else if(a==='again'&&M&&M.rp){const R=M.rp;R.i=0;R.slow=false;rpLoad(R);rpBar('view')}})}
+  if(!mode){RPB.style.display='none';return}RPB.style.display='flex';
+  const B=(r,t,c)=>`<button class="btn sm ${c||''}" data-r="${r}">${t}</button>`;
+  RPB.innerHTML=mode==='save'?B('save','💾 Save goal','gold')+B('skip','Skip ⏭'):mode==='saved'?B('x','✓ Saved','ghost')+B('skip','Skip ⏭'):mode==='skip'?B('skip','Skip ⏭'):
+    mode==='view'?B('close','✕ Close'):B('again','↺ Watch again','gold')+B('close','✕ Close');}
+function playSaved(mid,gi){
+  const m=S.matches[mid-1],g=m&&m.goals[gi];if(!g||!g.rep)return;const o=TM(m.opp);let oc=o.color;if(cdist(oc,S.club.color)<110)oc=o.alt;
+  const P=S.club.players;let a=0,b=0;for(let i=0;i<=gi;i++)m.goals[i].t===0?a++:b++;
+  const D=decodeRep(g.rep);
+  M={mode:'view',teams:[{name:S.club.name,short:S.club.short,color:S.club.color,labels:P.map(p=>p.num)},{name:o.name,short:o.short,color:oc,labels:o.pl.map(p=>p[1])}],
+    names:[P.map(p=>p.name),o.pl.map(p=>p[0])],levels:[0,0,0,0],plevels:[0,0,0,0],round:`${P[g.p].name.toUpperCase()} · CUP ${m.cup} ${ROUNDS[m.round].toUpperCase()}`,
+    w:makeWorld(),score:[a,b],turn:0,phase:'replay',drag:null,fl:[],banner:null,t:0,spin:0,hist:[],rp:null,
+    repData:{turns:D.turns,reach:D.reach,gi}};
+  CAM={z:1,px:0,py:0};app.style.display='none';cv.style.display='block';$('#mbtn').style.display='block';resize();startReplay(true)}
+function closeViewer(){M=null;rpBar(null);go('hub')}
 /* ----- input ----- */
 function toField(e){const V=view();return [(e.clientX-V.ox)/V.s,(e.clientY-V.oy)/V.s]}
 cv.addEventListener('pointerdown',e=>{
@@ -951,7 +1017,7 @@ cv.addEventListener('pointercancel',e=>endDrag(e,true));
 function shotFromDrag(d){const P=pieceScreen(d.k);let dx=P[0]-d.sx,dy=P[1]-d.sy,l=Math.hypot(dx,dy);if(l<1)return{dx:0,dy:-1,power:0,frac:0,l:0};
   const frac=Math.min(1,l/PULLPX);return {dx:dx/l,dy:dy/l,power:Math.pow(frac,POW_CURVE),frac,l}}
 $('#mbtn').addEventListener('click',()=>{
-  if(!M)return;
+  if(!M)return;if(M.mode==='view'){closeViewer();return}
   const d=document.createElement('div');d.className='modal';d.style.alignItems='center';
   d.innerHTML=`<div class="sheet" style="border-radius:20px;margin:16px"><h3>Leave this match?</h3><div class="muted small">${M.mode==='career'?'The match will not count. You can replay it from the club screen.':'The match will be abandoned.'}</div><button class="btn red" data-x="leave">Leave match</button><button class="btn" data-x="stay">Keep playing</button></div>`;
   d.addEventListener('click',e=>{const x=e.target.dataset.x;if(x==='leave'){const mode=M.mode;M=null;d.remove();go(mode==='career'?'hub':'home')}else if(x==='stay'||e.target===d)d.remove()});
@@ -980,7 +1046,7 @@ function drawPiece(o,color,label,ring){
 function drawPath(pts,color,w){if(pts.length<2)return;ctx.save();ctx.strokeStyle=color;ctx.lineWidth=w;ctx.setLineDash([7,6]);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(const p of pts)ctx.lineTo(p[0],p[1]);ctx.stroke();ctx.restore()}
 function fitFont(text,weight,max,width){let f=max;ctx.font=`${weight} ${f}px system-ui,sans-serif`;while(f>14&&ctx.measureText(text).width>width){f-=2;ctx.font=`${weight} ${f}px system-ui,sans-serif`}return f}
 function draw(){
-  if(!M)return;const w=M.w,W=innerWidth,H=innerHeight;
+  if(!M)return;const w=M.rp?M.rp.w:M.w,W=innerWidth,H=innerHeight;
   ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle=BG;ctx.fillRect(0,0,W,H);
   const {s,ox,oy}=view();
   ctx.setTransform(DPR*s,0,0,DPR*s,DPR*ox,DPR*oy);
@@ -1033,7 +1099,8 @@ function draw(){
     ctx.font='900 26px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText(M.score[t],t?W/2+44:W/2-44,hy+hh/2)}
   if(M.round){ctx.font='800 10px system-ui,sans-serif';ctx.fillStyle='#a9bccf';ctx.textAlign='center';ctx.fillText(M.round,W/2,hy+hh+13)}
   const ty=LAY.oy+(FH+GD)*LAY.s+16;let txt='';
-  if(M.phase==='aim')txt='YOUR TURN · pull back a player & release';else if(M.phase==='bot'&&M.turn===1)txt=M.teams[1].name+' planning…';
+  if(M.rp){const R=M.rp;txt=R.slow?'◀◀ SLOW MOTION':`▶ REPLAY · ${R.i+1} / ${R.turns.length}`;ctx.save();ctx.font='900 13px system-ui,sans-serif';const tw=ctx.measureText(txt).width+24;ctx.fillStyle='rgba(11,24,38,.85)';rr(W/2-tw/2,LAY.oy-GD*LAY.s-34,tw,26,13);ctx.fill();ctx.fillStyle=R.slow?'#f5c542':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2,LAY.oy-GD*LAY.s-21);ctx.restore();txt=''}
+  else if(M.phase==='aim')txt='YOUR TURN · pull back a player & release';else if(M.phase==='bot'&&M.turn===1)txt=M.teams[1].name+' planning…';
   if(txt&&ty<H-4){ctx.font='800 12px system-ui,sans-serif';ctx.fillStyle='#c9d6e3';ctx.textAlign='center';ctx.fillText(txt,W/2,Math.min(ty,H-12))}
   if(M.banner&&M.banner.t>0.55){const b=M.banner,tt=b.t-0.55,k=Math.min(1,tt/0.25);ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,tt/0.15,(2.55-tt)/0.3));
     const bc=M.teams[b.team].color,tcol=txtOn(bc);
@@ -1049,7 +1116,7 @@ window.FCback=function(){const ms=document.querySelectorAll('.modal');if(ms.leng
   if(ui.scr==='home')return false;
   if(ui.scr==='post'){go('hub');return true}
   go(ui.scr==='hub'||!S?'home':(['quick','settings','newcareer'].includes(ui.scr)?'home':'hub'));return true};
-window.FC={get S(){return S},get M(){return M},recordMatch,startCup,auto:false,speed:1,step,predict,aiChoose,makeWorld,resetPositions,FORMS,TEAMS,blockWinner,tie};
+window.FC={get S(){return S},get M(){return M},recordMatch,startCup,fire:(k,vx,vy)=>fire(k,vx,vy),encodeRep,decodeRep,auto:false,speed:1,step,predict,aiChoose,makeWorld,resetPositions,FORMS,TEAMS,blockWinner,tie};
 render();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
