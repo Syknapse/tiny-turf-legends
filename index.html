@@ -353,8 +353,25 @@ function migrate(c){
 }
 
 /* ================== SOUND ================== */
-let AC=null,lastSnd=0;
-function snd(f,d,v,type){if(!SET.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.02)}catch(e){}}
+let AC=null,lastSnd=0,NOISE=null;
+function ac(){if(!SET.sound)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+  if(!NOISE){const n=AC.sampleRate*2;NOISE=AC.createBuffer(1,n,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}return AC}catch(e){return null}}
+function env(g,t,v,a,d){g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
+// a soft body thump: falling sine + a short filtered noise knock
+function thud(v,f,dl){const A=ac();if(!A)return;const t=A.currentTime+(dl||0);
+  const o=A.createOscillator(),g=A.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.45,t+0.12);env(g,t,v,0.004,0.13);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+0.2);
+  const n=A.createBufferSource(),lp=A.createBiquadFilter(),gn=A.createGain();n.buffer=NOISE;lp.type='lowpass';lp.frequency.value=f*5;env(gn,t,v*0.7,0.002,0.045);n.connect(lp);lp.connect(gn);gn.connect(A.destination);n.start(t,Math.random()*1.5);n.stop(t+0.08)}
+// filtered noise swell: net swish, crowd roar or groan
+function swell(v,f0,f1,q,att,dec,dl){const A=ac();if(!A)return;const t=A.currentTime+(dl||0);
+  const n=A.createBufferSource(),bp=A.createBiquadFilter(),g=A.createGain();n.buffer=NOISE;n.loop=true;bp.type='bandpass';bp.Q.value=q;bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(f1,t+att+dec);
+  env(g,t,v,att,dec);n.connect(bp);bp.connect(g);g.connect(A.destination);n.start(t,Math.random());n.stop(t+att+dec+0.05)}
+const SFX={
+  hit(i){thud(Math.min(0.5,0.08+i/1800),95+Math.random()*40)},
+  kick(){thud(0.35,150);swell(0.06,1800,900,1.2,0.005,0.06)},
+  goal(){thud(0.5,90);swell(0.25,3000,1200,0.8,0.01,0.35);swell(0.22,700,1100,0.6,0.35,1.8,0.1);swell(0.12,1600,2200,1.5,0.4,1.5,0.15)},
+  concede(){thud(0.45,80);swell(0.18,2600,1100,0.8,0.01,0.3);swell(0.16,500,220,0.7,0.25,1.4,0.1)},
+  save(){thud(0.4,120);swell(0.12,900,1400,0.7,0.15,0.7,0.05)},
+  tick(){thud(0.12,260)}};
 function vib(p){if(SET.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
 
 /* ================== CAREER LOGIC ================== */
@@ -523,7 +540,7 @@ SCREENS.home=()=>{const cl=careerList();return `<div class="wrap" style="padding
  <button class="btn" data-a="quick">⚡ Quick match</button>
  <button class="btn ghost" data-a="settings">⚙️ Settings & backup</button>
  ${cl.length?`<div class="center small onm" style="margin-top:6px">☁️ Last backup: ${ago(SET.lastBackup)}</div>`:''}
- <div class="center small onm" style="margin-top:22px;line-height:1.5">Pull back on one of your players and let go to shoot.<br>First to 3 goals wins.<br><span style="opacity:.6">Version ${VERSION}</span></div></div>`};
+ <div class="center small onm" style="margin-top:22px;line-height:1.5">Pull back on one of your players and let go to shoot.<br>First to 3 goals wins.<br><span style="opacity:.6">Version 4.1</span></div></div>`};
 SCREENS.quick=()=>`<div class="wrap"><div class="top"><button class="back" data-a="home">&#8249;</button><h2>Quick match</h2></div>
  <div class="card"><div class="muted">Your quick match record: <b>${Q.w}W – ${Q.l}L</b> · goals ${Q.gf}–${Q.ga}</div><div class="muted small" style="margin-top:4px">You face a random club. Pick how tough they play.</div></div>
  <button class="btn" data-a="qplay" data-d="1">😊 Easy</button><button class="btn" data-a="qplay" data-d="3">😐 Medium</button><button class="btn" data-a="qplay" data-d="5">😤 Hard</button></div>`;
@@ -536,7 +553,7 @@ SCREENS.settings=()=>{const cl=careerList();return `<div class="wrap"><div class
  <button class="btn sm ghost" data-a="import">📂 Restore from a backup file</button><button class="btn sm ghost" data-a="code">📋 Backup code</button>
  <input type="file" id="impf" accept=".txt,.json,text/plain,application/json" style="display:none"></div>
  ${cl.length?`<div class="card"><h3>Careers</h3>${cl.map(({k,c})=>`<div class="round">${crestT({short:c.club.short,color:c.club.color},'sm')}<span class="sp"><b>${esc(c.club.name)}</b><br><span class="muted small">${plural(c.matches.length,'match','matches')} · ${c.cups.filter(x=>x.status==='won').length} 🏆</span></span><button class="btn sm red" data-a="del" data-k="${esc(k)}">Delete</button></div>`).join('')}</div>`:''}
- <div class="center small onm">Saved data: ${storageOK?'OK ✅':'blocked ⚠️'} · Version ${VERSION}</div></div>`};
+ <div class="center small onm">Saved data: ${storageOK?'OK ✅':'blocked ⚠️'} · Version 4.1</div></div>`};
 let draft=null;
 SCREENS.newcareer=()=>{
   if(!draft){const nm=shuffle(NAMES);draft={name:'',color:CLUB_COLORS[0],pl:[0,1,2,3].map(i=>({name:nm[i],num:[1,4,7,9][i]}))}}
@@ -609,8 +626,12 @@ function goalTable(m){const o=TM(m.opp);let a=0,b=0;
   const rows=m.goals.map(g=>{g.t===0?a++:b++;
     const who=g.t===0?(g.og?`OG <span class="muted">(${esc(o.pl[g.p][0])})</span>`:`<b>${esc(S.club.players[g.p].name)}</b>${goalTag(g)}`):(g.og?`OG <span class="muted">(${esc(S.club.players[g.p].name)})</span>`:`<b>${esc(o.pl[g.p][0])}</b>${goalTag(g)}`);
     return `<tr><td class="l">${g.t===0?'⚽ '+who:''}</td><td class="c">${a}–${b}</td><td class="r">${g.t===1?who+' ⚽':''}</td></tr>`}).join('');
-  return `<table class="gt"><tr><th>${esc(S.club.short)}</th><th></th><th>${esc(o.short)}</th></tr>${rows}</table>${m.goals.some(g=>g.long)?'<div class="muted small" style="margin-top:6px">🚀 long-range goal (shot from own half)</div>':''}`}
-function defLine(m){if(!m.st)return '';const P=S.club.players,x=[];m.st.forEach((s,i)=>{const t=[];if(s.sv)t.push(`🧤${s.sv}`);if(s.bl)t.push(`🛡️${s.bl}`);if(t.length)x.push(`${esc(P[i].name)} ${t.join(' ')}`)});return x.length?`<div class="small" style="margin-top:8px"><span class="muted">Defending (🧤 saves, 🛡️ blocks):</span> ${x.join(' · ')}</div>`:''}
+  return `<table class="gt"><tr><th>${esc(S.club.short)}</th><th></th><th>${esc(o.short)}</th></tr>${rows}</table>`}
+function defLine(m){const P=S.club.players,L=[];
+  const line=(icon,name,list)=>{const x=list.filter(e=>e[1]>0);if(x.length)L.push(`<div class="small" style="margin-top:6px">${icon} <b>${name}:</b> ${x.map(e=>`${esc(P[e[0]].name)} ${e[1]}`).join(', ')}</div>`)};
+  if(m.st){line('🧤','Saves',m.st.map((s,i)=>[i,s.sv]));line('🛡️','Blocks',m.st.map((s,i)=>[i,s.bl]))}
+  const lg=[0,0,0,0];for(const g of m.goals)if(g.t===0&&!g.og&&g.long)lg[g.p]++;line('🚀','Long range',lg.map((n,i)=>[i,n]));
+  return L.length?`<div style="margin-top:4px">${L.join('')}</div>`:''}
 function matchCard(m){const o=TM(m.opp),w=m.us>m.them;
   return `<div class="ev" data-a="match" data-m="${m.id}"><div class="muted small">Cup ${m.cup} · ${ROUNDS[m.round]}</div><div class="hl">${esc(m.headline)}</div>
   <div class="row" style="margin-top:6px"><span class="pill ${w?'w':'l'}">${w?'W':'L'} ${m.us}–${m.them}</span><span class="small">vs ${esc(o.name)}</span></div>
@@ -831,7 +852,7 @@ function startQuick(d){
 function startMatch(o){
   const w=makeWorld();const fm={f:Math.floor(Math.random()*FORMS.length),mx:Math.random()<0.5};resetPositions(w,fm);
   for(let i=0;i<4;i++)w.b[i].reach=REACH[o.klevels[i]||0];
-  M=Object.assign(o,{w,fm,score:[0,0],turn:0,phase:'aim',drag:null,goals:[],shots:[0,0,0,0],touches:[0,0,0,0],st:[0,1,2,3].map(()=>({sv:0,bl:0,onT:0})),fl:[],banner:null,t:0,moveT:0,botT:0,botShot:null,pred:null,turnNo:0,over:false,spin:0});
+  M=Object.assign(o,{w,fm,score:[0,0],turn:Math.random()<0.5?0:1,phase:'aim',drag:null,goals:[],shots:[0,0,0,0],touches:[0,0,0,0],st:[0,1,2,3].map(()=>({sv:0,bl:0,onT:0})),fl:[],banner:null,t:0,moveT:0,botT:0,botShot:null,pred:null,turnNo:0,over:false,spin:0});
   CAM={z:1,px:0,py:0};
   app.style.display='none';cv.style.display='block';$('#mbtn').style.display='block';resize();
   beginTurn();
@@ -846,7 +867,7 @@ function headed(t,team){const gy=team===0?FH:0,vx=t.bvx,vy=t.bvy;if(team===0?vy<
   const tt=(gy-t.by)/vy,xg=t.bx+vx*tt;if(xg<ML-6||xg>MR+6)return false;
   return reachDist(Math.hypot(vx,vy))>Math.hypot(xg-t.bx,gy-t.by)*0.85}
 function floatText(team,i,text){const o=M.w.b[team*4+i];M.fl.push({x:o.x,y:o.y-PR-6,t:0,text,c:M.teams[team].color})}
-function credit(team,i,kind){if(team===0)M.st[i][kind]++;if(kind!=='onT')floatText(team,i,kind==='sv'?'SAVE!':'BLOCK!')}
+function credit(team,i,kind,label){if(team===0)M.st[i][kind]++;if(kind!=='onT'){floatText(team,i,label||(kind==='sv'?'SAVE!':'BLOCK!'));SFX.save();if(team===0)vib([25,30,25])}}
 function analyzeTurn(scored){
   const w=M.w,sh=w.shooter;if(!sh)return;const def=1-sh.team;
   const T=w.touches.filter(t=>t.turn===w.turnNo);let stopped=false;const done=new Set();
@@ -856,10 +877,10 @@ function analyzeTurn(scored){
       if(half&&headed(t,def)){done.add(t.i);stopped=true;credit(def,t.i,inBox(t.px,t.py,def)?'sv':'bl')}}
   }
   if(M.boxStart===sh.team&&scored!==def){const f=T.find(t=>t.team===sh.team),B=w.b[8];
-    if(f&&!inBox(B.x,B.y,sh.team))credit(sh.team,f.i,'sv')}
+    if(f&&!inBox(B.x,B.y,sh.team))credit(sh.team,f.i,'sv','CLEAR!')}
   if(scored===sh.team||stopped)credit(sh.team,sh.i,'onT');
 }
-function fire(k,vx,vy){const p=M.w.b[k];p.vx=vx;p.vy=vy;M.w.shooter={team:p.team,i:p.i};M.phase='moving';M.moveT=0;M.drag=null;M.pred=null;if(p.team===0)M.shots[p.i]++;snd(180,0.08,0.15,'square')}
+function fire(k,vx,vy){const p=M.w.b[k];p.vx=vx;p.vy=vy;M.w.shooter={team:p.team,i:p.i};M.phase='moving';M.moveT=0;M.drag=null;M.pred=null;if(p.team===0)M.shots[p.i]++;SFX.kick();if(p.team===0)vib(18)}
 function onGoal(){
   const w=M.w,team=w.goal===1?0:1;M.score[team]++;
   creditTouch();analyzeTurn(team);
@@ -873,8 +894,8 @@ function onGoal(){
   const B=w.b[8];if(team===0)B.vy=Math.min(B.vy,-150);else B.vy=Math.max(B.vy,150);M.spin=16;
   const nm=g.og?`Own goal · ${M.names[1-team][g.p]||''}`:(M.names[team][g.p]?`#${M.teams[team].labels[g.p]} ${M.names[team][g.p]}${g.long?' · from distance!':''}`:'');
   M.banner={t:0,text:team===0?'GOAL!':M.teams[1].name.toUpperCase(),sub:team===0?nm:('score'+(nm?' · '+nm:'')),team};
-  M.phase='goal';vib(team===0?[60,40,120]:80);
-  if(team===0){snd(523,0.18,0.2);setTimeout(()=>snd(659,0.18,0.2),120);setTimeout(()=>snd(784,0.35,0.2),240)}else snd(200,0.4,0.18,'sawtooth');
+  M.phase='goal';vib(team===0?[70,50,70,50,160]:[220]);
+  team===0?SFX.goal():SFX.concede();
 }
 function afterGoal(){
   if(M.score[0]>=3||M.score[1]>=3){M.over=true;const r={score:M.score.slice(),goals:M.goals,shots:M.shots,touches:M.touches,st:M.st};const cb=M.onEnd;M=null;cv.style.display='none';cb(r);return}
@@ -897,7 +918,7 @@ function tick(dt){
   if(M.phase==='moving'){
     M.acc=(M.acc||0)+dt*sp;let n=0;
     while(M.acc>=DT&&n<400){step(w,DT);M.acc-=DT;n++;if(w.goal)break}
-    if(w.hit>40&&performance.now()-lastSnd>45){snd(320+Math.random()*80,0.05,Math.min(0.25,w.hit/2500),'square');lastSnd=performance.now()}w.hit=0;
+    if(w.hit>40&&performance.now()-lastSnd>55){SFX.hit(w.hit);if(w.hit>500)vib(Math.min(30,Math.round(w.hit/30)));lastSnd=performance.now()}w.hit=0;
     M.moveT+=dt*sp;{const B=w.b[8];B.ang=(B.ang||0)+Math.hypot(B.vx,B.vy)/BR*dt*sp}
     if(w.goal){onGoal();return}
     if(!moving(w)||M.moveT>9){for(const o of w.b){o.vx=o.vy=0}M.acc=0;creditTouch();analyzeTurn(-1);M.turn=1-M.turn;beginTurn()}
