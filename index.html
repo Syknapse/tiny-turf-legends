@@ -132,12 +132,19 @@ label.lb{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercas
 'use strict';
 const VERSION=4;
 /* ================== CONSTANTS & PHYSICS ================== */
-const FW=340, FH=540, GW=112, GD=40, PR=17, BR=9, POSTR=3, CORNER=26;
+const FW=340, FH=540, GD=40, PR=17, BR=9, POSTR=3;
+let GW=112, CORNER=26;
 let PULLPX=92;
-const ML=FW/2-GW/2, MR=FW/2+GW/2, BOXW=80, BOXD=62;
-const E_WALL=0.55, E_BODY=0.72, MAXV=900, PULL=125, DT=1/240;
+let ML=FW/2-GW/2, MR=FW/2+GW/2;
+const BOXW=80, BOXD=62;
+let E_WALL=0.55, E_BODY=0.72, MAXV=900, E_BALLW=0.62, FRIC=1, BMASS=0.75;
+const PULL=125, DT=1/240;
 let POW_CURVE=1.6, MIN_FRAC=0.22;
-const POSTS=[[ML,0],[MR,0],[ML,FH],[MR,FH]];
+let POSTS=[[ML,0],[MR,0],[ML,FH],[MR,FH]];
+// physics rules: applied at the start of every match (and for saved replays, from that career's rules)
+function applyPhys(r){r=r||{};const g=(k,d)=>r[k]===undefined?d:r[k];
+  MAXV=g('maxv',900);FRIC=g('fric',1);const wb=g('bwall',1);E_WALL=Math.min(0.9,0.55*wb);E_BALLW=Math.min(0.92,0.62*wb);E_BODY=g('body',0.72);BMASS=g('bmass',0.75);
+  CORNER=g('corners',26);GW=g('gw',112);ML=FW/2-GW/2;MR=FW/2+GW/2;POSTS=[[ML,0],[MR,0],[ML,FH],[MR,FH]]}
 const FORMS=[ // starting spots for the bottom team (x,y as fractions); index 0 is the deepest. Every shape covers the centre lane.
  [[0.5,0.935],[0.25,0.8],[0.75,0.8],[0.5,0.64]],
  [[0.5,0.935],[0.5,0.79],[0.28,0.665],[0.72,0.665]],
@@ -160,7 +167,7 @@ function inBox(x,y,team){return Math.abs(x-FW/2)<=BOXW&&(team===0?y>=FH-BOXD:y<=
 function makeWorld(){
   const b=[];
   for(let t=0;t<2;t++)for(let i=0;i<4;i++)b.push({x:0,y:0,vx:0,vy:0,r:PR,m:1,team:t,i,ball:false,reach:0});
-  b.push({x:0,y:0,vx:0,vy:0,r:BR,m:0.75,team:-1,i:-1,ball:true});
+  b.push({x:0,y:0,vx:0,vy:0,r:BR,m:BMASS,team:-1,i:-1,ball:true});
   return {b,goal:0,touches:[],turnNo:0,real:true,hit:0};
 }
 function resetPositions(w,fm){
@@ -173,7 +180,7 @@ function resetPositions(w,fm){
   }
   w.goal=0; w.touches=[]; w.shooter=null;
 }
-function rb(o,v){return o.ball?Math.max(v*0.62,Math.min(v,70)):v*E_WALL}
+function rb(o,v){return o.ball?Math.max(v*E_BALLW,Math.min(v,70)):v*E_WALL}
 const CORNERS=[[0,0,1,1],[FW,0,-1,1],[0,FH,1,-1],[FW,FH,-1,-1]];
 function cloneWorld(w){return {b:w.b.map(o=>({...o})),goal:0,touches:w.touches.slice(),turnNo:w.turnNo,real:false,hit:0}}
 function moving(w){for(const o of w.b)if(o.vx||o.vy)return true;return false}
@@ -183,7 +190,7 @@ function step(w,dt){
     if(o.vx||o.vy){
       o.x+=o.vx*dt;o.y+=o.vy*dt;
       const sp=Math.hypot(o.vx,o.vy);
-      const ns=o.ball?sp*(1-1.1*dt)-95*dt:sp*(1-1.5*dt)-140*dt;
+      const ns=o.ball?sp*(1-1.1*FRIC*dt)-95*FRIC*dt:sp*(1-1.5*FRIC*dt)-140*FRIC*dt;
       if(ns<=4){o.vx=0;o.vy=0}else{const f=ns/sp;o.vx*=f;o.vy*=f}
     }
   }
@@ -198,7 +205,7 @@ function step(w,dt){
       if(o.y<r){o.y=r;if(o.vy<0){w.hit=Math.max(w.hit,-o.vy);o.vy=rb(o,-o.vy)}}
       else if(o.y>FH-r){o.y=FH-r;if(o.vy>0){w.hit=Math.max(w.hit,o.vy);o.vy=-rb(o,o.vy)}}
     }
-    if((o.x<CORNER+r||o.x>FW-CORNER-r)&&(o.y<CORNER+r||o.y>FH-CORNER-r)){
+    if(CORNER&&(o.x<CORNER+r||o.x>FW-CORNER-r)&&(o.y<CORNER+r||o.y>FH-CORNER-r)){
       for(const c of CORNERS){const nx=c[2]*0.70710678,ny=c[3]*0.70710678;
         const d=(o.x-c[0])*nx+(o.y-c[1])*ny-CORNER*0.70710678;
         if(d<r){o.x+=nx*(r-d);o.y+=ny*(r-d);const vn=o.vx*nx+o.vy*ny;
@@ -439,7 +446,15 @@ let RULES=[
   {k:'cupsize',label:'Clubs in each cup',type:'choice',def:32,opts:OPT([32,'32']),disabled:true},
   {k:'upset',label:'Upsets in other ties',help:'How often lower-rated clubs knock out stronger ones',type:'choice',def:1.6,opts:OPT([2.6,'Rare'],[1.6,'Normal'],[1,'Common'],[0.4,'Chaos'])},
   {k:'rot',label:'Clubs swapped in and out each cup',type:'choice',def:'2-3',opts:OPT(['0-1','0–1'],['2-3','2–3'],['4-6','4–6'])},
-  {k:'nemT',label:'Nemesis',help:'How quickly a club that keeps beating you becomes your nemesis',type:'choice',def:5,opts:OPT([3.5,'Quickly'],[5,'Normal'],[7,'Slowly'])}]}];
+  {k:'nemT',label:'Nemesis',help:'How quickly a club that keeps beating you becomes your nemesis',type:'choice',def:5,opts:OPT([3.5,'Quickly'],[5,'Normal'],[7,'Slowly'])}]},
+ {id:'phys',title:'🔬 Physics (advanced)',note:'Percentages are relative to the normal game.',items:[
+  {k:'maxv',label:'Shot power',type:'range',min:750,max:1100,step:25,def:900,pct:true},
+  {k:'fric',label:'Friction',help:'Higher = the ball and players stop sooner',type:'range',min:0.7,max:1.4,step:0.05,def:1,pct:true},
+  {k:'bwall',label:'Wall bounce',type:'range',min:0.7,max:1.3,step:0.05,def:1,pct:true},
+  {k:'body',label:'Bounce between pieces',type:'range',min:0.5,max:0.9,step:0.02,def:0.72,pct:true},
+  {k:'bmass',label:'Ball weight',help:'Heavier = harder to knock away',type:'range',min:0.5,max:1.1,step:0.05,def:0.75,pct:true},
+  {k:'corners',label:'Corner bumpers',type:'choice',def:26,opts:OPT([0,'Off'],[18,'Small'],[26,'Normal'],[34,'Large'])},
+  {k:'gw',label:'Goal width',type:'range',min:90,max:140,step:2,def:112,pct:true}]}];
 const RULE_PAGES=[];
 let RUL=null;
 const COMFORT_PAGES=[['feel','🔊 Sound & vibration',['snd','vib']],['screen','📺 Screen & replays',['scr','rep']],['controls','🎮 Controls & camera',['ctl','cam','oth']]];
@@ -455,7 +470,7 @@ function sGet(sc,k){const v=sStore(sc)[k];return v===undefined?sDefs(sc)[k]:v}
 function sPersist(sc){if(sc==='c')saveSet();else if(sc==='q')lsSet(QKEY,Q)}
 function sSet(sc,k,v){if(sc==='v')return;const st=sStore(sc);if(v===sDefs(sc)[k])delete st[k];else st[k]=v;sPersist(sc)}
 function fmtV(it,v){if(it.type==='toggle')return v?'On':'Off';if(it.type==='choice'){const o=it.opts.find(o=>o.v===v);return o?o.t:String(v)}
-  return (it.step<1?(+v).toFixed(it.step<0.1?2:1):v)+(it.unit||'')}
+  if(it.pct)return Math.round(v/it.def*100)+'%';return (it.step<1?(+v).toFixed(it.step<0.1?2:1):v)+(it.unit||'')}
 function setItem(sc,it,ro){
   const dis=it.disabled||ro,v=it.disabled?it.def:sGet(sc,it.k),changed=!it.disabled&&v!==it.def;
   let ctl='';
@@ -1014,7 +1029,7 @@ function startQuick(d){
       $('#cv').style.display='none';$('#mbtn').style.display='none';app.style.display='block'}});
 }
 function startMatch(o){
-  const w=makeWorld();RUL=o.rules||ruleSet();const fm={f:RUL.form==='random'?Math.floor(Math.random()*FORMS.length):RUL.form,mx:Math.random()<0.5};resetPositions(w,fm);
+  RUL=o.rules||ruleSet();applyPhys(RUL);const w=makeWorld();const fm={f:RUL.form==='random'?Math.floor(Math.random()*FORMS.length):RUL.form,mx:Math.random()<0.5};resetPositions(w,fm);
   for(let i=0;i<4;i++)w.b[i].reach=REACH[o.klevels[i]||0];
   PULLPX=cs('pull');POW_CURVE=cs('curve');MIN_FRAC=cs('minpull')/100;
   M=Object.assign(o,{w,fm,score:[0,0],turn:o.kick!=null?o.kick:(Math.random()<0.5?0:1),phase:'aim',drag:null,goals:[],shots:[0,0,0,0],touches:[0,0,0,0],st:[0,1,2,3].map(()=>({sv:0,bl:0,onT:0})),fl:[],banner:null,t:0,moveT:0,botT:0,botShot:null,pred:null,turnNo:0,over:false,spin:0,hist:[],rp:null});
@@ -1027,7 +1042,7 @@ function beginTurn(){M.phase=M.turn===0&&!(window.FC&&FC.auto)?'aim':'bot';M.thi
   M.boxStart=inBox(B.x,B.y,0)?0:inBox(B.x,B.y,1)?1:-1;M.tn=M.w.touches.length;M.live=new Set();M.clr=false;}
 function creditTouch(){const sh=M.w.shooter;if(sh&&sh.team===0&&M.w.touches.some(t=>t.turn===M.w.turnNo&&t.team===0&&t.i===sh.i))M.touches[sh.i]++}
 /* --- defensive stats --- */
-function reachDist(v){const k=1.1,c=95;return v/k-(c/(k*k))*Math.log(1+k*v/c)}
+function reachDist(v){const k=1.1*FRIC,c=95*FRIC;return v/k-(c/(k*k))*Math.log(1+k*v/c)}
 function headed(t,team){const gy=team===0?FH:0,vx=t.bvx,vy=t.bvy;if(team===0?vy<=20:vy>=-20)return false;
   const tt=(gy-t.by)/vy,xg=t.bx+vx*tt;if(xg<ML-6||xg>MR+6)return false;
   return reachDist(Math.hypot(vx,vy))>Math.hypot(xg-t.bx,gy-t.by)*0.85}
@@ -1151,7 +1166,7 @@ function rpBar(mode){if(!RPB){RPB=document.createElement('div');RPB.id='rpbar';d
 function playSaved(mid,gi){
   const m=S.matches[mid-1],g=m&&m.goals[gi];if(!g||!g.rep)return;const o=TM(m.opp);let oc=o.color;if(cdist(oc,S.club.color)<110)oc=o.alt;
   const P=S.club.players;let a=0,b=0;for(let i=0;i<=gi;i++)m.goals[i].t===0?a++:b++;
-  const D=decodeRep(g.rep);
+  const D=decodeRep(g.rep);applyPhys(ruleSet(S.rules));
   M={mode:'view',teams:[{name:S.club.name,short:S.club.short,color:S.club.color,labels:P.map(p=>p.num)},{name:o.name,short:o.short,color:oc,labels:o.pl.map(p=>p[1])}],
     names:[P.map(p=>p.name),o.pl.map(p=>p[0])],levels:[0,0,0,0],plevels:[0,0,0,0],round:`${P[g.p].name.toUpperCase()} · CUP ${m.cup} ${ROUNDS[m.round].toUpperCase()}`,
     w:makeWorld(),score:[a,b],turn:0,phase:'replay',drag:null,fl:[],banner:null,t:0,spin:0,hist:[],rp:null,
@@ -1291,7 +1306,7 @@ window.FCback=function(){const ms=document.querySelectorAll('.modal');if(ms.leng
   if(ui.scr==='post'){go('hub');return true}
   if(ui.scr==='page'){go(ui.p==='newrules'?'newcareer':'settings');return true}
   go(ui.scr==='hub'||!S?'home':(['quick','settings','newcareer'].includes(ui.scr)?'home':'hub'));return true};
-window.FC={get S(){return S},get M(){return M},recordMatch,startCup,fire:(k,vx,vy)=>fire(k,vx,vy),encodeRep,decodeRep,auto:false,speed:1,step,predict,aiChoose,makeWorld,resetPositions,FORMS,TEAMS,blockWinner,tie};
+window.FC={get S(){return S},get M(){return M},recordMatch,startCup,fire:(k,vx,vy)=>fire(k,vx,vy),applyPhys,ruleSet,encodeRep,decodeRep,auto:false,speed:1,step,predict,aiChoose,makeWorld,resetPositions,FORMS,TEAMS,blockWinner,tie};
 render();
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
