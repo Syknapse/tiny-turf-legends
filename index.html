@@ -116,7 +116,7 @@ label.lb{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercas
 .set{padding:12px 0;border-top:1px solid var(--line)}.set:first-of-type{border-top:0}
 .set.dis{opacity:.5}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.seg button{flex:1;min-width:64px;border:2px solid var(--line);background:var(--soft);border-radius:10px;padding:9px 6px;font-family:inherit;font-weight:800;font-size:14px;color:var(--ink)}
+.seg button{flex:1;min-width:52px;border:2px solid var(--line);background:var(--soft);border-radius:10px;padding:9px 3px;font-family:inherit;font-weight:800;font-size:13px;color:var(--ink)}
 .seg button.on{background:var(--bg);border-color:var(--bg);color:#fff}
 .rng{display:flex;align-items:center;gap:12px;margin-top:6px}.rng input{flex:1;accent-color:var(--bg);height:28px}.rng b{min-width:58px;text-align:right}
 .rs{border:0;background:#fff0c2;color:#7a5600;border-radius:50%;width:32px;height:32px;font-size:17px;font-weight:900;flex:none}
@@ -152,7 +152,8 @@ const KEEP_LV=[0,10,28,60];       // saves for Keeping 0..3
 const REACH=[0,1.5,2.5,3.5];      // keeping: extra reach (px) for ball contact inside own goal area
 const GUIDE=[[0,0],[60,0],[120,0],[220,0],[320,170],[900,2000]];
 const lvOf=(v,T)=>{let l=0;for(let i=0;i<T.length;i++)if(v>=T[i])l=i;return l};
-const aimOf=g=>lvOf(g,AIM_LV),powerOf=t=>lvOf(t,POWER_LV),keepOf=s=>lvOf(s,KEEP_LV);
+const TH=T=>{const m=S?cr('lv'):1;return T.map(x=>Math.round(x*m))};
+const aimOf=g=>lvOf(g,TH(AIM_LV)),powerOf=t=>lvOf(t,TH(POWER_LV)),keepOf=s=>lvOf(s,TH(KEEP_LV));
 const powMult=l=>1+0.04*(l||0);
 function inBox(x,y,team){return Math.abs(x-FW/2)<=BOXW&&(team===0?y>=FH-BOXD:y<=BOXD)}
 
@@ -371,6 +372,7 @@ function migrate(c){
     if(!cu.awards&&cu.boot)cu.awards={boot:{team:cu.boot.team,p:cu.boot.p,n:cu.boot.g}};
     if(cu.top&&cu.top.g!=null&&cu.top.n==null)cu.top.n=cu.top.g;}
   if(c.nem===undefined)c.nem=null;
+  if(!c.rules)c.rules=ruleSet();
   c.v=VERSION;return c;
 }
 
@@ -418,10 +420,33 @@ const COMFORT=[
   {k:'pan',label:'Camera speed',type:'choice',def:240,opts:OPT([160,'Slow'],[240,'Normal'],[340,'Fast'])}]},
  {id:'oth',title:'☁️ Backup',items:[
   {k:'bremind',label:'Remind me to back up after each cup',type:'toggle',def:true}]}];
-let RULES=[];
+const FORM_NAMES=['Diamond','Arrow','Flat three','Box','Slant','Wide'];
+let RULES=[
+ {id:'match',title:'⚽ Match',items:[
+  {k:'goals',label:'Goals to win',type:'choice',def:3,opts:OPT([3,'3']),disabled:true},
+  {k:'kick',label:'Who kicks off',type:'choice',def:'random',opts:OPT(['random','Random'],['me','Always me'],['alt','Take turns'])},
+  {k:'form',label:'Starting formation',help:'Both teams always use the same one',type:'choice',def:'random',opts:OPT(['random','Random'],...FORM_NAMES.map((n,i)=>[i,n]))}]},
+ {id:'diff',title:'💪 Difficulty',career:true,items:[
+  {k:'diff',label:'Opponent strength',type:'choice',def:0,opts:OPT([-0.16,'Very easy'],[-0.08,'Easy'],[0,'Normal'],[0.08,'Hard'],[0.16,'Very hard'])},
+  {k:'grow',label:'Rivals raise their game each round',type:'choice',def:0.04,opts:OPT([0,'No'],[0.02,'A little'],[0.04,'Normal'],[0.06,'A lot'])},
+  {k:'cupGrow',label:'Rivals improve from cup to cup',type:'choice',def:0.012,opts:OPT([0,'No'],[0.006,'Slowly'],[0.012,'Normal'],[0.02,'Faster'])}]},
+ {id:'prog',title:'📈 Progression',items:[
+  {k:'lv',label:'Skill levelling speed',help:'How many goals, touches and saves Aim, Power and Keeping need',type:'choice',def:1,career:true,opts:OPT([1.6,'Slow'],[1,'Normal'],[0.6,'Fast'],[0.35,'Very fast'])},
+  {k:'guide',label:'Aim line',help:'Earned: grows with each player\'s goals',type:'choice',def:'earn',opts:OPT(['earn','Earned'],[0,'None'],[2,'Short'],[3,'Medium'],[5,'Full'])},
+  {k:'powb',label:'Power levels add shot strength',type:'toggle',def:true,career:true},
+  {k:'reach',label:'Keeping levels add reach in the goal area',type:'toggle',def:true,career:true}]},
+ {id:'world',title:'🏆 Cup world',career:true,items:[
+  {k:'cupsize',label:'Clubs in each cup',type:'choice',def:32,opts:OPT([32,'32']),disabled:true},
+  {k:'upset',label:'Upsets in other ties',help:'How often lower-rated clubs knock out stronger ones',type:'choice',def:1.6,opts:OPT([2.6,'Rare'],[1.6,'Normal'],[1,'Common'],[0.4,'Chaos'])},
+  {k:'rot',label:'Clubs swapped in and out each cup',type:'choice',def:'2-3',opts:OPT(['0-1','0–1'],['2-3','2–3'],['4-6','4–6'])},
+  {k:'nemT',label:'Nemesis',help:'How quickly a club that keeps beating you becomes your nemesis',type:'choice',def:5,opts:OPT([3.5,'Quickly'],[5,'Normal'],[7,'Slowly'])}]}];
+const RULE_PAGES=[];
+let RUL=null;
 const COMFORT_PAGES=[['feel','🔊 Sound & vibration',['snd','vib']],['screen','📺 Screen & replays',['scr','rep']],['controls','🎮 Controls & camera',['ctl','cam','oth']]];
 function defsOf(sch){const d={};for(const sec of sch)for(const it of sec.items)if(!it.disabled)d[it.k]=it.def;return d}
-const CDEF=defsOf(COMFORT);let RDEF={};
+const CDEF=defsOf(COMFORT);let RDEF=defsOf(RULES);
+function cr(k){const v=S&&S.rules&&S.rules[k];return v===undefined?RDEF[k]:v}
+const ruleSet=st=>Object.assign({},RDEF,st||{});
 SET.c=SET.c||{};if(SET.sound===false)SET.c.sound=false;if(SET.vib===false)SET.c.vib=false;delete SET.sound;delete SET.vib;
 function cs(k){const v=SET.c[k];return v===undefined?CDEF[k]:v}
 function sStore(sc){return sc==='c'?SET.c:sc==='q'?(Q.rules=Q.rules||{}):sc==='d'?(draft.rules=draft.rules||{}):sc==='v'?(S&&S.rules)||{}:{}}
@@ -437,7 +462,7 @@ function setItem(sc,it,ro){
   if(it.type==='toggle'||it.type==='choice'){const opts=it.type==='toggle'?[{v:true,t:'On'},{v:false,t:'Off'}]:it.opts;
     ctl=`<div class="seg">${opts.map(o=>`<button ${dis?'disabled':''} class="${o.v===v?'on':''}" data-a="sv" data-sc="${sc}" data-k="${it.k}" data-v="${esc(JSON.stringify(o.v))}">${esc(o.t)}</button>`).join('')}</div>`}
   else ctl=`<div class="rng"><input type="range" ${dis?'disabled':''} min="${it.min}" max="${it.max}" step="${it.step}" value="${v}" data-rng="${it.k}" data-sc="${sc}"><b id="rv_${sc}_${it.k}">${fmtV(it,v)}</b></div>`;
-  return `<div class="set ${dis?'dis':''}"><div class="row"><div class="sp"><b>${esc(it.label)}</b>${it.disabled?` <span class="pill">coming later</span>`:''}${it.help?`<div class="muted small">${esc(it.help)}</div>`:''}</div>
+  return `<div class="set ${it.disabled?'dis':''}"><div class="row"><div class="sp"><b>${esc(it.label)}</b>${it.disabled?` <span class="pill">coming later</span>`:''}${it.help?`<div class="muted small">${esc(it.help)}</div>`:''}</div>
    ${changed&&!ro?`<button class="rs" data-a="sr" data-sc="${sc}" data-k="${it.k}" title="Back to default">↺</button>`:''}</div>${ctl}
    ${changed?`<div class="muted small">Default: ${esc(fmtV(it,it.def))}</div>`:''}</div>`}
 function setSection(sc,sec,ro){const ch=!ro&&sec.items.some(it=>!it.disabled&&sGet(sc,it.k)!==it.def);
@@ -474,7 +499,7 @@ function vib(p,cat){if(!cs('vib')||(cat&&!cs('vb_'+cat))||!navigator.vibrate)ret
 const nameOf=id=>id==='us'?S.club.name:TM(id).name;
 function teamState(id){S.teams[id]=S.teams[id]||{p:0,w:0,l:0,gf:0,ga:0,cups:0,finals:0,elim:0,sc:{},seen:0,last:0,aw:{boot:{},glove:{},wall:{}}};return S.teams[id]}
 // a knockout tie between two other clubs: the higher rated club usually goes through, but not always
-function tie(a,b){const A=Math.pow(TM(a).str+0.6,1.6),B=Math.pow(TM(b).str+0.6,1.6);const l=Math.random()<0.5?ri(0,2):ri(0,1);
+function tie(a,b){const x=S?cr('upset'):1.6,A=Math.pow(TM(a).str+0.6,x),B=Math.pow(TM(b).str+0.6,x);const l=Math.random()<0.5?ri(0,2):ri(0,1);
   return Math.random()<A/(A+B)?{w:a,l:b,sw:3,sl:l}:{w:b,l:a,sw:3,sl:l}}
 function blockWinner(slots,start,len){if(len===1)return {w:slots[start],via:null};
   const L=blockWinner(slots,start,len/2),R=blockWinner(slots,start+len/2,len/2),t=tie(L.w,R.w);
@@ -484,7 +509,7 @@ function startCup(){
   let field,fresh=[],left=[];
   if(S.field&&S.field.length===31&&prev){
     field=S.field.slice();const out=shuffle(all.filter(id=>!field.includes(id))).sort((a,b)=>((S.teams[a]||{}).last||0)-((S.teams[b]||{}).last||0));
-    const k=ri(2,3),keep=new Set([prev.champion,prev.runner,prev.elimBy,S.nem&&S.nem.id]);
+    const rr2=String(cr('rot')).split('-').map(Number),k=ri(rr2[0],rr2[1]),keep=new Set([prev.champion,prev.runner,prev.elimBy,S.nem&&S.nem.id]);
     left=shuffle(field.filter(id=>!keep.has(id))).slice(0,k);fresh=out.slice(0,k);
     field=field.filter(id=>!left.includes(id)).concat(fresh);
   }else field=shuffle(all).slice(0,31);
@@ -497,7 +522,7 @@ function startCup(){
   save();
 }
 function curCup(){return S&&S.cups[S.cups.length-1]}
-function oppSkill(id,round,cupNo){const t=TM(id);return Math.max(0.05,Math.min(0.82,0.08+(t.str-1)*0.13+round*0.04+(cupNo-1)*0.012))}
+function oppSkill(id,round,cupNo){const t=TM(id);return Math.max(0.03,Math.min(0.9,0.08+(t.str-1)*0.13+round*cr('grow')+(cupNo-1)*cr('cupGrow')+cr('diff')))}
 function matchHeadline(m){
   const club=S.club.name,opp=TM(m.opp).name,won=m.us>m.them,rn=ROUNDS[m.round];
   const cnt={};for(const g of m.goals)if(g.t===0&&!g.og)cnt[g.p]=(cnt[g.p]||0)+1;
@@ -587,9 +612,9 @@ function updateNemesis(){
   const sc=Object.keys(S.teams).map(id=>({id,s:rivalScore(id)})).sort((a,b)=>b.s-a.s),top=sc[0];
   const cur=S.nem&&sc.find(x=>x.id===S.nem.id);
   if(cur&&cur.s<2){ev(`😌 ${TM(cur.id).name} are no longer your nemesis`,'ms');S.nem=null}
-  if(top&&top.s>=5&&(!S.nem||(top.id!==S.nem.id&&top.s>(cur?cur.s:0)*1.3))){
+  if(top&&top.s>=cr('nemT')&&(!S.nem||(top.id!==S.nem.id&&top.s>(cur?cur.s:0)*1.3))){
     const k=S.teams[top.id].elim;S.nem={id:top.id,since:S.cups.length};ev(`😈 ${TM(top.id).name} become your nemesis: they have knocked you out ${plural(k,'time')}`,'gold')}
-  S.rivals=sc.filter(x=>x.s>=2.7&&(!S.nem||x.id!==S.nem.id)).slice(0,2).map(x=>x.id);
+  S.rivals=sc.filter(x=>x.s>=cr('nemT')*0.54&&(!S.nem||x.id!==S.nem.id)).slice(0,2).map(x=>x.id);
 }
 const isNem=id=>S.nem&&S.nem.id===id,isRival=id=>(S.rivals||[]).includes(id);
 function badge(id){return isNem(id)?' <span class="pill n">😈 NEMESIS</span>':isRival(id)?' <span class="pill r">RIVAL</span>':''}
@@ -660,7 +685,19 @@ SCREENS.settings=()=>{const cl=careerList();const nav=(p,t,sub)=>`<button class=
 SCREENS.page=()=>{const cp=COMFORT_PAGES.find(x=>x[0]===ui.p);
   if(cp)return `<div class="wrap"><div class="top"><button class="back" data-a="settings">&#8249;</button><h2>${cp[1]}</h2></div>${cp[2].map(id=>setSection('c',COMFORT.find(x=>x.id===id),false)).join('')}</div>`;
   return rulesPage(ui.p)};
-function rulesPage(p){return ''}
+function rulesPage(p){
+  const sc=p==='qrules'?'q':p==='newrules'?'d':'v',ro=sc==='v';
+  const title=sc==='q'?'⚡ Quick-match rules':sc==='d'?'📜 Career rules':'📜 Career rules';
+  const backA=sc==='d'?'backnc':'settings';
+  const secs=RULES.map(sec=>{const items=sec.items.filter(it=>sc!=='q'||!(it.career||sec.career));return items.length?Object.assign({},sec,{items}):null}).filter(Boolean);
+  const n=changedCount(sc,RULES);
+  const head=sc==='v'?`<div class="card"><b>${esc(S.club.name)}</b><div class="muted small">These rules were chosen when the club was founded and can't be changed. ${n?`${plural(n,'rule')} differ from the default (shown with the default underneath).`:'All rules are the defaults.'}</div></div>`
+   :sc==='q'?`<div class="card muted small">Used in quick matches only. Change them any time, for example to try out rules before starting a career.</div>`
+   :`<div class="card muted small">Pick the rules for this career. Once the club is founded they are fixed. Anything you leave alone stays at the default.</div>`;
+  return `<div class="wrap"><div class="top"><button class="back" data-a="${backA}">&#8249;</button><h2>${title}</h2></div>${head}
+   ${secs.map(sec=>setSection(sc,sec,ro)).join('')}
+   ${!ro&&n?`<button class="btn ghost" data-a="rall" data-sc="${sc}">↺ Reset all rules to default</button>`:''}
+   ${sc==='d'?`<button class="btn pri" data-a="found">Found the club ⭐</button><button class="btn" data-a="backnc">‹ Back to club details</button>`:''}</div>`}
 let draft=null;
 SCREENS.newcareer=()=>{
   if(!draft){const nm=shuffle(NAMES);draft={name:'',color:CLUB_COLORS[0],pl:[0,1,2,3].map(i=>({name:nm[i],num:[1,4,7,9][i]}))}}
@@ -669,7 +706,11 @@ SCREENS.newcareer=()=>{
  <label class="lb">Club colour</label><div>${CLUB_COLORS.map(c=>`<span class="sw ${c===draft.color?'on':''}" style="background:${c}" data-a="col" data-c="${c}"></span>`).join('')}</div></div>
  <div class="card"><h3>Your squad</h3><div class="muted small">Name your four players and give them shirt numbers. The number is shown on the piece.</div>
  ${draft.pl.map((p,i)=>`<label class="lb">Player ${i+1}</label><div class="row"><input type="number" id="pn${i}" min="0" max="99" value="${p.num}"><input type="text" id="pnm${i}" maxlength="14" value="${esc(p.name)}"></div>`).join('')}
- </div><button class="btn pri" data-a="found">Found the club ⭐</button></div>`};
+ </div>
+ <div class="card"><h3>📜 Career rules</h3><div class="muted small">Difficulty, progression, cup world and more. They are fixed for the whole career once the club is founded.</div>
+ <div style="margin-top:8px"><b>${draft.rules&&Object.keys(draft.rules).length?`Custom · ${plural(Object.keys(draft.rules).length,'change')} from default`:'Default rules'}</b></div>
+ <button class="btn ghost" data-a="page" data-p="newrules">⚙️ ${draft.rules&&Object.keys(draft.rules).length?'Edit custom rules':'Customise rules'}</button></div>
+ <button class="btn pri" data-a="found">Found the club ⭐</button></div>`};
 function readDraft(){if(!draft)return;const n=$('#cname');if(n)draft.name=n.value;draft.pl.forEach((p,i)=>{const a=$('#pn'+i),b=$('#pnm'+i);if(a)p.num=a.value;if(b)p.name=b.value})}
 
 /* ----- HUB ----- */
@@ -701,7 +742,7 @@ SCREENS.hub=()=>{
     const id=cup.opps[r],res=cup.res[r];
     return `<div class="round"><span class="rn">${rn}</span>${crest(id,'sm')}<span class="sp small" style="font-weight:700">${esc(TM(id).name)}</span>${res?`<span class="pill ${res.us>res.them?'w':'l'}">${res.us}–${res.them}</span>`:'<span class="pill g">NEXT</span>'}</div>`}).join('')}</div>`;
   return `<div class="wrap"><div class="top"><button class="back" data-a="home">&#8249;</button>${crest('us','big')}<div class="sp"><div class="hl" style="font-size:20px">${esc(S.club.name)}</div>
-  <div class="muted small">Founded ${new Date(S.created).toLocaleDateString()} · ${tot} played · ${w} won</div><div>${won.length?won.map(c=>`<span title="Cup ${c.no}">🏆</span>`).join(''):'<span class="muted small">No trophies yet</span>'}</div></div></div>
+  <div class="muted small">Founded ${new Date(S.created).toLocaleDateString()} · ${tot} played · ${w} won${S.rules&&changedCount('v',RULES)?` · <span data-a="page" data-p="crules" style="text-decoration:underline">custom rules</span>`:''}</div><div>${won.length?won.map(c=>`<span title="Cup ${c.no}">🏆</span>`).join(''):'<span class="muted small">No trophies yet</span>'}</div></div></div>
   ${next}${cup.status==='live'?path:''}
   <div class="tabs">${[['story','📖','Story'],['squad','👕','Squad'],['cups','🏆','Cups'],['rivals','⚔️','Rivals'],['records','📊','Records']].map(t=>`<button class="tab ${ui.tab===t[0]?'on':''}" data-a="tab" data-t="${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('')}</div>
   ${TABS[ui.tab]()}</div>`;
@@ -751,7 +792,7 @@ TABS.squad=()=>S.club.players.map((p,i)=>{
   const chips=[`🧤 ${plural(p.saves,'save')}`,`🛡️ ${plural(p.blocks,'block')}`,`🎯 ${p.onT} on target`];if(p.longG)chips.push(`🚀 ${p.longG} long-range`);if(p.hats)chips.push(`🎩 ${plural(p.hats,'hat-trick')}`);
   return `<div class="card" data-a="player" data-p="${i}"><div class="pc">${pnum(p,S.club.color)}<div class="sp"><div class="hl">${esc(p.name)}</div><div class="muted small">Shirt #${p.num}</div></div>
   <div class="center"><b style="font-size:28px">${p.goals}</b><div class="muted small">goals</div></div></div>
-  ${skill('🎯','Aim',aimOf(p.goals),AIM_LV,p.goals,'goal',AIMC)}${skill('💪','Power',powerOf(p.touches),POWER_LV,p.touches,'ball touch',POWC)}${skill('🧤','Keeping',keepOf(p.saves),KEEP_LV,p.saves,'save',KEEPC)}
+  ${skill('🎯','Aim',aimOf(p.goals),TH(AIM_LV),p.goals,'goal',AIMC)}${skill('💪','Power',powerOf(p.touches),TH(POWER_LV),p.touches,'ball touch',POWC)}${skill('🧤','Keeping',keepOf(p.saves),TH(KEEP_LV),p.saves,'save',KEEPC)}
   <div class="chips">${chips.map(c=>`<span class="chip">${c}</span>`).join('')}${awardChips(p).map(c=>`<span class="chip a">${c}</span>`).join('')}</div></div>`}).join('')
   +`<div class="card small muted" style="line-height:1.5"><b>🎯 Aim</b> grows with goals: a longer aim line when you pull back.<br><b>💪 Power</b> grows with ball touches (any shot where that player hits the ball): slightly stronger shots.<br><b>🧤 Keeping</b> grows with saves: a tiny bit of extra reach inside your own goal area.<br>A <b>save</b> is stopping a shot headed for your goal inside your goal area, or clearing the ball out of it on your turn. A <b>block</b> is stopping a shot headed for your goal elsewhere in your half.</div>`;
 function awardTile(k,a,title,what){if(!a)return '';const us=a.team==='us';
@@ -838,7 +879,7 @@ function playerModal(i){
   const aw=awardChips(p);
   modal(`<div class="pc">${pnum(p,S.club.color)}<div class="sp"><div class="hl" style="font-size:21px">${esc(p.name)}</div><div class="muted">#${p.num} · ${esc(S.club.name)}</div></div></div>
   ${aw.length?`<div class="chips">${aw.map(c=>`<span class="chip a">${c}</span>`).join('')}</div>`:''}
-  <div class="card">${skill('🎯','Aim',aimOf(p.goals),AIM_LV,p.goals,'goal',AIMC)}${skill('💪','Power',powerOf(p.touches),POWER_LV,p.touches,'ball touch',POWC)}${skill('🧤','Keeping',keepOf(p.saves),KEEP_LV,p.saves,'save',KEEPC)}</div>
+  <div class="card">${skill('🎯','Aim',aimOf(p.goals),TH(AIM_LV),p.goals,'goal',AIMC)}${skill('💪','Power',powerOf(p.touches),TH(POWER_LV),p.touches,'ball touch',POWC)}${skill('🧤','Keeping',keepOf(p.saves),TH(KEEP_LV),p.saves,'save',KEEPC)}</div>
   <div class="grid"><div class="stat"><b>${p.goals}</b><span>Goals</span></div><div class="stat"><b>${p.apps?(p.goals/p.apps).toFixed(2):'–'}</b><span>Goals / game</span></div><div class="stat"><b>${p.onT}</b><span>On target</span></div>
   <div class="stat"><b>${p.saves}</b><span>Saves</span></div><div class="stat"><b>${p.blocks}</b><span>Blocks</span></div><div class="stat"><b>${p.longG}</b><span>Long-range</span></div>
   <div class="stat"><b>${p.hats}</b><span>Hat-tricks</span></div><div class="stat"><b>${p.shots?Math.round(p.goals/p.shots*100)+'%':'–'}</b><span>Conversion</span></div><div class="stat"><b>${p.ogs}</b><span>Own goals</span></div></div>
@@ -897,13 +938,15 @@ app.addEventListener('click',e=>{
       const used=new Set();for(const p of draft.pl){p.name=String(p.name).trim().slice(0,14);let n=parseInt(p.num,10);if(!(n>=0&&n<=99)){toast('Numbers must be 0–99');return}if(!p.name){toast('Every player needs a name');return}if(used.has(n)){toast('Shirt numbers must be different');return}used.add(n);p.num=n}
       const words=name.replace(/[^A-Za-z0-9 ]/g,'').split(/\s+/).filter(Boolean);
       const short=(words.length>=2?words.slice(0,3).map(w=>w[0]).join(''):(words[0]||'FC').slice(0,3)).toUpperCase();
-      const NS=migrate({v:VERSION,created:Date.now(),club:{name,short,color:draft.color,players:draft.pl.map(p=>({name:p.name,num:p.num}))},cups:[],matches:[],teams:{},events:[],nem:null});
+      const NS=migrate({v:VERSION,rules:ruleSet(draft.rules),created:Date.now(),club:{name,short,color:draft.color,players:draft.pl.map(p=>({name:p.name,num:p.num}))},cups:[],matches:[],teams:{},events:[],nem:null});
       addCareer(NS);startCup();ev(`⭐ ${name} founded. ${draft.pl.map(p=>p.name).join(', ')} sign up for Cup 1.`,'ms');S.events[S.events.length-1].mid=0;save();draft=null;ui.tab='story';go('hub');break}
     case 'tab':ui.tab=el.dataset.t;render();break;
     case 'page':if(ui.scr==='newcareer')readDraft();go('page',{p:el.dataset.p});break;
     case 'sv':sSet(el.dataset.sc,el.dataset.k,JSON.parse(el.dataset.v));render();break;
     case 'sr':{const sc=el.dataset.sc;sSet(sc,el.dataset.k,sDefs(sc)[el.dataset.k]);render();break}
     case 'ss':{const sc=el.dataset.sc,sec=(sc==='c'?COMFORT:RULES).find(x=>x.id===el.dataset.sec);for(const it of sec.items)if(!it.disabled)sSet(sc,it.k,it.def);render();break}
+    case 'backnc':go('newcareer');break;
+    case 'rall':{const sc=el.dataset.sc;ask('Reset all rules?','Every rule goes back to its default.','Reset all',()=>{if(sc==='q'){Q.rules={};lsSet(QKEY,Q)}else if(sc==='d')draft.rules={};render()});break}
     case 'sall':ask('Reset comfort settings?','Sound, vibration, screen, replay, control and camera settings all go back to their defaults.','Reset all',()=>{SET.c={};saveSet();render();toast('Comfort settings reset')});break;
     case 'play':startCareerMatch();break;
     case 'newcup':startCup();go('hub');toast(`Cup ${curCup().no} begins!`);break;
@@ -955,7 +998,8 @@ function startCareerMatch(){
   let oc=o.color;if(cdist(oc,S.club.color)<110)oc=o.alt;
   const P=S.club.players;
   startMatch({mode:'career',teams:[{name:S.club.name,short:S.club.short,color:S.club.color,labels:P.map(p=>p.num)},{name:o.name,short:o.short,color:oc,labels:o.pl.map(p=>p[1])}],
-    levels:P.map(p=>aimOf(p.goals)),plevels:P.map(p=>powerOf(p.touches)),klevels:P.map(p=>keepOf(p.saves)),
+    levels:P.map(p=>cr('guide')==='earn'?aimOf(p.goals):cr('guide')),plevels:P.map(p=>cr('powb')?powerOf(p.touches):0),klevels:P.map(p=>cr('reach')?keepOf(p.saves):0),
+    rules:ruleSet(S.rules),kick:cr('kick')==='me'?0:cr('kick')==='alt'?S.matches.length%2:null,
     skill:oppSkill(o.id,cup.round,cup.no),round:`CUP ${cup.no} · ${ROUNDS[cup.round].toUpperCase()}`,
     names:[P.map(p=>p.name),o.pl.map(p=>p[0])],
     onEnd:res=>{post=recordMatch(res);go('post')}});
@@ -963,16 +1007,17 @@ function startCareerMatch(){
 function startQuick(d){
   const o=rnd(TEAMS),home='#ff7a45';let oc=o.color;if(cdist(oc,home)<110)oc=o.alt;
   startMatch({mode:'quick',teams:[{name:'You',short:'YOU',color:home,labels:[1,2,3,4]},{name:o.name,short:o.short,color:oc,labels:o.pl.map(p=>p[1])}],
-    levels:[0,0,0,0],plevels:[0,0,0,0],klevels:[0,0,0,0],skill:[0,0.15,0.3,0.5,0.75,0.95][d],round:`QUICK MATCH · ${['','EASY','','MEDIUM','','HARD'][d]}`,names:[['','','',''],o.pl.map(p=>p[0])],
+    levels:(()=>{const g=ruleSet(Q.rules).guide;return [0,1,2,3].map(()=>g==='earn'?0:g)})(),plevels:[0,0,0,0],klevels:[0,0,0,0],skill:[0,0.15,0.3,0.5,0.75,0.95][d],
+    rules:ruleSet(Q.rules),kick:(()=>{const k=ruleSet(Q.rules).kick;return k==='me'?0:k==='alt'?(Q.w+Q.l)%2:null})(),round:`QUICK MATCH · ${['','EASY','','MEDIUM','','HARD'][d]}`,names:[['','','',''],o.pl.map(p=>p[0])],
     onEnd:res=>{const w=res.score[0]>res.score[1];if(w)Q.w++;else Q.l++;Q.gf+=res.score[0];Q.ga+=res.score[1];lsSet(QKEY,Q);
       app.innerHTML=`<div class="wrap" style="padding-top:60px"><div class="center" style="font-size:34px;font-weight:900;color:${w?'var(--acc)':'#fff'}">${w?'YOU WIN!':esc(o.name.toUpperCase())+' WIN'}</div><div class="row" style="justify-content:center;margin:16px 0;color:#fff"><span class="big">${res.score[0]} – ${res.score[1]}</span></div><button class="btn pri" data-a="qplay" data-d="${d}">Play again</button><button class="btn" data-a="home">Menu</button></div>`;
       $('#cv').style.display='none';$('#mbtn').style.display='none';app.style.display='block'}});
 }
 function startMatch(o){
-  const w=makeWorld();const fm={f:Math.floor(Math.random()*FORMS.length),mx:Math.random()<0.5};resetPositions(w,fm);
+  const w=makeWorld();RUL=o.rules||ruleSet();const fm={f:RUL.form==='random'?Math.floor(Math.random()*FORMS.length):RUL.form,mx:Math.random()<0.5};resetPositions(w,fm);
   for(let i=0;i<4;i++)w.b[i].reach=REACH[o.klevels[i]||0];
   PULLPX=cs('pull');POW_CURVE=cs('curve');MIN_FRAC=cs('minpull')/100;
-  M=Object.assign(o,{w,fm,score:[0,0],turn:Math.random()<0.5?0:1,phase:'aim',drag:null,goals:[],shots:[0,0,0,0],touches:[0,0,0,0],st:[0,1,2,3].map(()=>({sv:0,bl:0,onT:0})),fl:[],banner:null,t:0,moveT:0,botT:0,botShot:null,pred:null,turnNo:0,over:false,spin:0,hist:[],rp:null});
+  M=Object.assign(o,{w,fm,score:[0,0],turn:o.kick!=null?o.kick:(Math.random()<0.5?0:1),phase:'aim',drag:null,goals:[],shots:[0,0,0,0],touches:[0,0,0,0],st:[0,1,2,3].map(()=>({sv:0,bl:0,onT:0})),fl:[],banner:null,t:0,moveT:0,botT:0,botShot:null,pred:null,turnNo:0,over:false,spin:0,hist:[],rp:null});
   CAM={z:1,px:0,py:0};
   app.style.display='none';cv.style.display='block';$('#mbtn').style.display='block';resize();
   beginTurn();
@@ -1244,7 +1289,7 @@ window.FCback=function(){const ms=document.querySelectorAll('.modal');if(ms.leng
   if(M){$('#mbtn').click();return true}
   if(ui.scr==='home')return false;
   if(ui.scr==='post'){go('hub');return true}
-  if(ui.scr==='page'){go(ui.back||'settings');return true}
+  if(ui.scr==='page'){go(ui.p==='newrules'?'newcareer':'settings');return true}
   go(ui.scr==='hub'||!S?'home':(['quick','settings','newcareer'].includes(ui.scr)?'home':'hub'));return true};
 window.FC={get S(){return S},get M(){return M},recordMatch,startCup,fire:(k,vx,vy)=>fire(k,vx,vy),encodeRep,decodeRep,auto:false,speed:1,step,predict,aiChoose,makeWorld,resetPositions,FORMS,TEAMS,blockWinner,tie};
 render();
