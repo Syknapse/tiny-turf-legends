@@ -1,0 +1,8 @@
+{
+  "name": "tiny-turf-legends",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-timeout=120000 \"tests/**/*.test.js\""
+  }
+}
