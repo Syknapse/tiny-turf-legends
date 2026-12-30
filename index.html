@@ -130,6 +130,12 @@ label.lb{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercas
 <div id="toast"></div>
 <script>
 'use strict';
+var RULES_READY=false;
+// safety net: if the game fails to start, show the error and offer the saved data instead of a blank screen
+window.addEventListener('error',e=>{const a=document.getElementById('app');if(!a||a.children.length)return;
+  const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^flickcup/.test(k))data[k]=localStorage.getItem(k)}}catch(x){}
+  const url=URL.createObjectURL(new Blob([JSON.stringify({rescue:true,data})],{type:'text/plain'}));
+  a.innerHTML=`<div style="color:#fff;padding:40px 20px;font-family:system-ui;text-align:center"><h2>Something went wrong starting the game</h2><p style="opacity:.8">Your saved careers are still on this phone. Download a copy to be safe, and send the message below to get it fixed.</p><p><a href="${url}" download="tiny-turf-legends-rescue.txt" style="display:inline-block;background:#f5c542;color:#3a2a00;padding:14px 20px;border-radius:14px;font-weight:800;text-decoration:none">Download my saved data</a></p><pre style="white-space:pre-wrap;font-size:12px;opacity:.7;text-align:left">${String(e.message||e.error).replace(/</g,'&lt;')}</pre></div>`});
 const VERSION=4;
 /* ================== CONSTANTS & PHYSICS ================== */
 const FW=340, FH=540, GD=40, PR=17, BR=9, POSTR=3;
@@ -379,7 +385,7 @@ function migrate(c){
     if(!cu.awards&&cu.boot)cu.awards={boot:{team:cu.boot.team,p:cu.boot.p,n:cu.boot.g}};
     if(cu.top&&cu.top.g!=null&&cu.top.n==null)cu.top.n=cu.top.g;}
   if(c.nem===undefined)c.nem=null;
-  if(!c.rules)c.rules=ruleSet();
+  if(!c.rules&&RULES_READY)c.rules=ruleSet();
   c.v=VERSION;return c;
 }
 
@@ -462,7 +468,8 @@ function defsOf(sch){const d={};for(const sec of sch)for(const it of sec.items)i
 const CDEF=defsOf(COMFORT);let RDEF=defsOf(RULES);
 function cr(k){const v=S&&S.rules&&S.rules[k];return v===undefined?RDEF[k]:v}
 const ruleSet=st=>Object.assign({},RDEF,st||{});
-SET.c=SET.c||{};if(SET.sound===false)SET.c.sound=false;if(SET.vib===false)SET.c.vib=false;delete SET.sound;delete SET.vib;
+RULES_READY=true;if(S&&!S.rules){S.rules=ruleSet();save()}
+SET.c=SET.c||{};if(SET.sound===false)SET.c.sound=false;if(SET.vib===false)SET.c.vib=false;if('sound' in SET||'vib' in SET){delete SET.sound;delete SET.vib;saveSet()}
 function cs(k){const v=SET.c[k];return v===undefined?CDEF[k]:v}
 function sStore(sc){return sc==='c'?SET.c:sc==='q'?(Q.rules=Q.rules||{}):sc==='d'?(draft.rules=draft.rules||{}):sc==='v'?(S&&S.rules)||{}:{}}
 function sDefs(sc){return sc==='c'?CDEF:RDEF}
@@ -677,7 +684,7 @@ SCREENS.home=()=>{const cl=careerList();return `<div class="wrap" style="padding
  <button class="btn" data-a="quick">⚡ Quick match</button>
  <button class="btn ghost" data-a="settings">⚙️ Settings & backup</button>
  ${cl.length?`<div class="center small onm" style="margin-top:6px">☁️ Last backup: ${ago(SET.lastBackup)}</div>`:''}
- <div class="center small onm" style="margin-top:22px;line-height:1.5">Pull back on one of your players and let go to shoot.<br>First to 3 goals wins.<br><span style="opacity:.6">Version 4.5</span></div></div>`};
+ <div class="center small onm" style="margin-top:22px;line-height:1.5">Pull back on one of your players and let go to shoot.<br>First to 3 goals wins.<br><span style="opacity:.6">Version 4.5.1</span></div></div>`};
 SCREENS.quick=()=>`<div class="wrap"><div class="top"><button class="back" data-a="home">&#8249;</button><h2>Quick match</h2></div>
  <div class="card"><div class="muted">Your quick match record: <b>${Q.w}W – ${Q.l}L</b> · goals ${Q.gf}–${Q.ga}</div><div class="muted small" style="margin-top:4px">You face a random club. Pick how tough they play.</div></div>
  <button class="btn" data-a="qplay" data-d="1">😊 Easy</button><button class="btn" data-a="qplay" data-d="3">😐 Medium</button><button class="btn" data-a="qplay" data-d="5">😤 Hard</button></div>`;
@@ -696,7 +703,7 @@ SCREENS.settings=()=>{const cl=careerList();const nav=(p,t,sub)=>`<button class=
  <button class="btn sm ghost" data-a="import">📂 Restore from a backup file</button><button class="btn sm ghost" data-a="code">📋 Backup code</button>
  <input type="file" id="impf" accept=".txt,.json,text/plain,application/json" style="display:none"></div>
  ${cl.length?`<div class="card"><h3>Careers</h3>${cl.map(({k,c})=>`<div class="round">${crestT({short:c.club.short,color:c.club.color},'sm')}<span class="sp"><b>${esc(c.club.name)}</b><br><span class="muted small">${plural(c.matches.length,'match','matches')} · ${c.cups.filter(x=>x.status==='won').length} 🏆</span></span><button class="btn sm red" data-a="del" data-k="${esc(k)}">Delete</button></div>`).join('')}</div>`:''}
- <div class="center small onm">Saved data: ${storageOK?'OK ✅':'blocked ⚠️'} · Version 4.5</div></div>`};
+ <div class="center small onm">Saved data: ${storageOK?'OK ✅':'blocked ⚠️'} · Version 4.5.1</div></div>`};
 SCREENS.page=()=>{const cp=COMFORT_PAGES.find(x=>x[0]===ui.p);
   if(cp)return `<div class="wrap"><div class="top"><button class="back" data-a="settings">&#8249;</button><h2>${cp[1]}</h2></div>${cp[2].map(id=>setSection('c',COMFORT.find(x=>x.id===id),false)).join('')}</div>`;
   return rulesPage(ui.p)};
