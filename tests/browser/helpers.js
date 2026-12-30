@@ -48,7 +48,7 @@ after(async () => {
 });
 
 // Opens the game. `saves` is a localStorage dump to start from.
-export async function openGame({ saves, url = site.url, serviceWorkers = 'block' } = {}) {
+export async function openGame({ saves, url = site.url, serviceWorkers = 'block', ready = '[data-a=settings]' } = {}) {
   const context = await browser.newContext({
     viewport: { width: 360, height: 808 },
     hasTouch: true,
@@ -65,12 +65,11 @@ export async function openGame({ saves, url = site.url, serviceWorkers = 'block'
     await page.evaluate((s) => Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v)), saves);
   }
   await page.goto(url);
-  await page.waitForSelector('[data-a=settings]');
+  await page.waitForSelector(ready);
   return page;
 }
 
-export const fixture = (name) =>
-  JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'));
+export const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'));
 
 export const act = (page, action, extra = '') => page.click(`#app [data-a=${action}]${extra}`);
 export const until = (page, fn, arg) => page.waitForFunction(fn, arg, { polling: 50 });
@@ -97,7 +96,8 @@ export async function scoreGoal(page) {
     const { b } = window.FC.M.w;
     Object.assign(b[8], { x: 170, y: 80 });
     Object.assign(b[3], { x: 170, y: 150 });
-    for (const o of b) if (o !== b[8] && o !== b[3] && Math.abs(o.x - 170) < 45 && o.y < 190) o.x = o.x < 170 ? 40 : 300;
+    for (const o of b)
+      if (o !== b[8] && o !== b[3] && Math.abs(o.x - 170) < 45 && o.y < 190) o.x = o.x < 170 ? 40 : 300;
     window.FC.fire(3, 0, -700);
   });
 }

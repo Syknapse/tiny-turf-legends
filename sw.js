@@ -1,8 +1,90 @@
-// Tiny Turf Legends offline cache. Page: network first (so new versions arrive), cache when offline.
-const C='ttl-v4-5-1',F=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
-  const page=r.mode==='navigate'||/index\.html$|\/$/.test(new URL(r.url).pathname);
-  if(page){e.respondWith(Promise.race([fetch(r,{cache:'no-store'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put('index.html',cp))}return res}),new Promise((_,rej)=>setTimeout(rej,4000))]).catch(()=>caches.match('index.html')));return}
-  e.respondWith(caches.match(r,{ignoreSearch:true}).then(x=>x||fetch(r)))});
+// Offline copy of the game. The list below is written by `npm run release`: do not edit it by hand.
+// A new version is downloaded as a complete set and only used once every file matches its fingerprint,
+// so the phone never runs a mix of old and new files.
+/* files:start */
+const CACHE = 'ttl-c5c0a9c2a0c6';
+const FILES = {
+  'index.html': 'f4a94fdb17011f6f',
+  'styles.css': 'e171c8855eca7f37',
+  'manifest.webmanifest': '661a9108cb0672f9',
+  'icon-192.png': 'c0c3bed1e7db3568',
+  'icon-512.png': 'fb6b1f665055e314',
+  'src/ai.js': '70b00d0c26035258',
+  'src/backup.js': '2ae941210ff3e9f9',
+  'src/career.js': '8cdf846f7d29bc2f',
+  'src/clubs.js': 'dbe674d5dd63d19e',
+  'src/dev.js': 'dceab6f481bd2ddf',
+  'src/main.js': 'bc5e76e3404d01c6',
+  'src/match/camera.js': '2042cdc360cf237b',
+  'src/match/defence.js': 'ff808ff8e2f5096f',
+  'src/match/draw.js': '715f0ae6f11c3ca4',
+  'src/match/engine.js': '13187d46ede85dc8',
+  'src/match/input.js': '2d6bbe816f524133',
+  'src/match/replay-data.js': '89ec2a0f77c673ab',
+  'src/match/replay.js': '57db3df2a7a5dc94',
+  'src/match/start.js': '4a0b1cea18ec561a',
+  'src/match/state.js': 'f434a6ceffaedebe',
+  'src/physics.js': '4a7addceb6e0d94e',
+  'src/release.js': '224a993bd13ac68e',
+  'src/rules.js': '08aa4d7cea18e3c6',
+  'src/settings.js': '140e784e3e5979ca',
+  'src/skills.js': 'c29ac2ca3bc747e4',
+  'src/sound.js': 'e74f07ccbfc22e98',
+  'src/store.js': '74a9c6cc454369a7',
+  'src/ui/core.js': '1bad35db76d07860',
+  'src/ui/events.js': '34795efee74a289d',
+  'src/ui/home.js': '72f354f306f0ec6b',
+  'src/ui/hub.js': '76f9f887e4a3ba11',
+  'src/ui/parts.js': 'a3eff95c1de72e25',
+  'src/ui/post.js': '658ec54b3d02ad1c',
+  'src/ui/profiles.js': 'c1ff726a2b83000d',
+  'src/ui/settings-screens.js': '960e10adffd0cb97',
+  'src/updates.js': '77863fc45bcca3ce',
+  'src/util.js': '11f007df1e29cd6c',
+};
+/* files:end */
+
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+async function download(cache, path, expected) {
+  const res = await fetch(path, { cache: 'no-store' });
+  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  const hash = hex(await crypto.subtle.digest('SHA-256', await res.clone().arrayBuffer()));
+  if (!hash.startsWith(expected)) throw new Error(`${path} is not the expected version`);
+  await cache.put(path, res);
+}
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      await Promise.all(Object.entries(FILES).map(([path, hash]) => download(cache, path, hash)));
+    })(),
+  );
+});
+
+// updates.js says when it is a good moment to switch
+self.addEventListener('message', (e) => {
+  if (e.data === 'use-new-version') self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    (async () => {
+      // only our own old caches: other projects can live on the same address
+      for (const name of await caches.keys()) if (name.startsWith('ttl-') && name !== CACHE) await caches.delete(name);
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const wanted = e.request.mode === 'navigate' ? 'index.html' : e.request;
+  e.respondWith(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.match(wanted, { ignoreSearch: true }))
+      .then((hit) => hit || fetch(e.request)),
+  );
+});

@@ -4,8 +4,8 @@ A tabletop flick-football game (4 v 4) with a career mode: found a club, play kn
 
 Play: https://syknapse.github.io/tiny-turf-legends/
 
-- Single self-contained `index.html`; no build step, no dependencies.
-- Works offline once loaded (service worker in `sw.js`); add it to your phone's home screen from Chrome.
+- Plain JavaScript modules in `src/`; no build step, no dependencies in the game.
+- Works offline once loaded; add it to your phone's home screen from Chrome.
 - Saves are kept in the browser's local storage on your device.
 
-When releasing a new version, bump the cache name in `sw.js` (`ttl-vN`) and the version label in `index.html`.
+[CLAUDE.md](CLAUDE.md) describes the code, the tests and how to release a new version.
