@@ -1,6 +1,6 @@
 /* Saves, blocks, clears and shots on target.
    A touch records where the ball was going just before it, so we can tell whether it was heading for goal. */
-import { FH, PR, ML, MR, FRIC, inBox } from '../physics.js';
+import { FW, FH, PR, ML, MR, FRIC, inBox } from '../physics.js';
 import { cs } from '../settings.js';
 import { SFX, vib } from '../sound.js';
 import { M } from './state.js';
@@ -26,10 +26,18 @@ function headed(t, team) {
   if (xg < ML - 6 || xg > MR + 6) return false;
   return reachDist(Math.hypot(vx, vy)) > Math.hypot(xg - t.bx, gy - t.by) * 0.85;
 }
+// a label on the pitch; labels for the same spot are stacked, and kept inside the side walls
+export function floatAt(x, y, text) {
+  if (!cs('labels')) return;
+  x = Math.max(70, Math.min(FW - 70, x));
+  y = Math.max(20, Math.min(FH - 10, y));
+  while (M.fl.some((f) => Math.abs(f.x - x) < 90 && Math.abs(f.y - f.t * 22 - y) < 15)) y += 15;
+  M.fl.push({ x, y, t: 0, text });
+}
 function floatText(team, i, text) {
   if (!cs('labels')) return;
   const o = M.w.b[team * 4 + i];
-  M.fl.push({ x: o.x, y: o.y - PR - 6, t: 0, text, c: M.teams[team].color });
+  M.fl.push({ x: o.x, y: o.y - PR - 6, t: 0, text });
 }
 function credit(team, i, kind, label, quiet) {
   if (team === 0) M.st[i][kind]++;
@@ -88,6 +96,7 @@ export function analyzeTurn(scored) {
       if (half && headed(t, def)) {
         done.add(t.i);
         stopped = true;
+        M.stopped = { team: def, turn: w.turnNo };
         credit(def, t.i, inBox(t.px, t.py, def) ? 'sv' : 'bl', null, M.live.has(def * 4 + t.i));
       }
     }

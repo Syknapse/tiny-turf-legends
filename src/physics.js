@@ -20,7 +20,7 @@ let E_WALL = 0.55,
   E_BALLW = 0.62,
   FRIC = 1,
   BMASS = 0.75;
-export { MAXV, FRIC };
+export { MAXV, FRIC, E_WALL, E_BALLW };
 export const PULL = 125,
   DT = 1 / 240;
 let POSTS = [
@@ -143,6 +143,19 @@ export const CORNERS = [
 export function cloneWorld(w) {
   return { b: w.b.map((o) => ({ ...o })), goal: 0, touches: w.touches.slice(), turnNo: w.turnNo, real: false, hit: 0 };
 }
+// Skill matches keep a log of each turn: what the ball touched, and the shooter's wall bounces.
+// It only watches: the movement is the same with or without it.
+export function startLog(w, k) {
+  w.log = [];
+  w.logK = k;
+}
+function note(w, k, hit, speed) {
+  const ball = k === 8;
+  if (!w.log || (!ball && (k !== w.logK || hit === 'post')) || speed < 30) return;
+  const last = w.log[w.log.length - 1];
+  if (last && last.ball === ball && last.hit === hit && hit >= 0) return;
+  w.log.push({ ball, hit, x: w.b[k].x, y: w.b[k].y });
+}
 export function moving(w) {
   for (const o of w.b) if (o.vx || o.vy) return true;
   return false;
@@ -174,12 +187,14 @@ export function step(w, dt) {
       o.x = r;
       if (o.vx < 0) {
         w.hit = Math.max(w.hit, -o.vx);
+        note(w, k, 'wall', -o.vx);
         o.vx = rb(o, -o.vx);
       }
     } else if (o.x > FW - r) {
       o.x = FW - r;
       if (o.vx > 0) {
         w.hit = Math.max(w.hit, o.vx);
+        note(w, k, 'wall', o.vx);
         o.vx = -rb(o, o.vx);
       }
     }
@@ -198,12 +213,14 @@ export function step(w, dt) {
         o.y = r;
         if (o.vy < 0) {
           w.hit = Math.max(w.hit, -o.vy);
+          note(w, k, 'wall', -o.vy);
           o.vy = rb(o, -o.vy);
         }
       } else if (o.y > FH - r) {
         o.y = FH - r;
         if (o.vy > 0) {
           w.hit = Math.max(w.hit, o.vy);
+          note(w, k, 'wall', o.vy);
           o.vy = -rb(o, o.vy);
         }
       }
@@ -219,6 +236,7 @@ export function step(w, dt) {
           const vn = o.vx * nx + o.vy * ny;
           if (vn < 0) {
             w.hit = Math.max(w.hit, -vn);
+            note(w, k, 'wall', -vn);
             const out = rb(o, -vn);
             o.vx += (out - vn) * nx;
             o.vy += (out - vn) * ny;
@@ -240,6 +258,7 @@ export function step(w, dt) {
           const vn = o.vx * nx + o.vy * ny;
           if (vn < 0) {
             w.hit = Math.max(w.hit, -vn);
+            note(w, k, 'post', -vn);
             const out = rb(o, -vn);
             o.vx += (out - vn) * nx;
             o.vy += (out - vn) * ny;
@@ -292,6 +311,7 @@ export function step(w, dt) {
         w.hit = Math.max(w.hit, -vn);
       }
       if (c.ball) {
+        note(w, 8, i, Infinity);
         const t = w.touches[w.touches.length - 1];
         if (!t || t.k !== i || t.turn !== w.turnNo)
           w.touches.push({ k: i, team: a.team, i: a.i, turn: w.turnNo, px: a.x, py: a.y, bx, by, bvx, bvy });

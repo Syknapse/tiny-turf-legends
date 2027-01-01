@@ -437,7 +437,7 @@ export function draw() {
     const bc = M.teams[b.team].color,
       tcol = txtOn(bc);
     ctx.fillStyle = bc;
-    rr(20, H / 2 - 60, W - 40, 112, 20);
+    rr(20, H / 2 - 60, W - 40, b.feats && b.sub ? 138 : 112, 20);
     ctx.fill();
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 3;
@@ -449,6 +449,10 @@ export function draw() {
     ctx.fillText(b.text, W / 2, H / 2 - 16);
     ctx.font = '800 16px system-ui,sans-serif';
     ctx.fillText(b.sub, W / 2, H / 2 + 28);
+    if (b.feats) {
+      ctx.font = `900 ${fitFont(b.feats, 900, 14, W - 64)}px system-ui,sans-serif`;
+      ctx.fillText(b.feats, W / 2, H / 2 + (b.sub ? 54 : 28));
+    }
     ctx.restore();
   }
 }

@@ -1,11 +1,26 @@
 /* The flow of a match: turns, shots, goals and the end. */
-import { FW, FH, GD, BR, ML, MR, applyPhys, FORMS, REACH, inBox, makeWorld, resetPositions } from '../physics.js';
+import {
+  FW,
+  FH,
+  GD,
+  BR,
+  ML,
+  MR,
+  applyPhys,
+  FORMS,
+  REACH,
+  inBox,
+  makeWorld,
+  resetPositions,
+  startLog,
+} from '../physics.js';
 import { ruleSet } from '../rules.js';
+import { TARGET, featText, rateGoal } from '../scoring.js';
 import { cs } from '../settings.js';
 import { SFX, vib } from '../sound.js';
 import { cv, showPitch } from './camera.js';
 import { M, setM, applyControls } from './state.js';
-import { creditTouch, analyzeTurn } from './defence.js';
+import { creditTouch, analyzeTurn, floatAt } from './defence.js';
 import { w8 } from './replay-data.js';
 import { dev } from '../dev.js';
 
@@ -44,6 +59,7 @@ export function startMatch(o) {
       spin: 0,
       hist: [],
       rp: null,
+      stopped: null, // the last save or block, for counter-attacks in skill matches
     }),
   );
   showPitch();
@@ -73,6 +89,7 @@ export function fire(k, vx, vy) {
   p.vx = vx;
   p.vy = vy;
   M.w.shooter = { team: p.team, i: p.i };
+  if (M.skillMatch) startLog(M.w, k);
   M.phase = 'moving';
   M.moveT = 0;
   M.drag = null;
@@ -86,7 +103,7 @@ export function fire(k, vx, vy) {
 export function onGoal() {
   const w = M.w,
     team = w.goal === 1 ? 0 : 1;
-  M.score[team]++;
+  const counter = !!M.stopped && M.stopped.team === team && M.stopped.turn === w.turnNo - 1;
   creditTouch();
   analyzeTurn(team);
   const T = w.touches,
@@ -109,6 +126,14 @@ export function onGoal() {
     const st = TT.filter((t) => t.team === team && t.i === g.p).pop();
     if (st && (team === 0 ? st.py > FH / 2 : st.py < FH / 2)) g.long = true;
   }
+  if (M.skillMatch) {
+    const { pts, feats } = rateGoal(w.log, w.shooter.team * 4 + w.shooter.i, team, counter);
+    g.pts = pts;
+    g.feats = feats.map((f) => f.f);
+    M.feats = feats;
+    for (const f of feats) floatAt(w.log[f.at].x, w.log[f.at].y, featText(f));
+  }
+  M.score[team] += g.pts || 1;
   M.goals.push(g);
   M.lastTeam = team;
   if (team === 0 && !g.og && M.hist.length && cs('replay'))
@@ -128,13 +153,18 @@ export function onGoal() {
     sub: team === 0 ? nm : 'score' + (nm ? ' · ' + nm : ''),
     team,
   };
+  if (g.pts) {
+    M.banner.text += ` +${g.pts}`;
+    M.banner.feats = M.feats.map(featText).join(' · ');
+  }
   M.banner.rep = !!M.repData && !dev.auto;
   M.phase = 'goal';
   vib(team === 0 ? [35, 45, 35, 45, 70] : [90], 'goal');
   team === 0 ? SFX.goal() : SFX.concede();
 }
 export function afterGoal() {
-  if (M.score[0] >= 3 || M.score[1] >= 3) {
+  const target = M.skillMatch ? TARGET : 3;
+  if (M.score[0] >= target || M.score[1] >= target) {
     M.over = true;
     const r = { score: M.score.slice(), goals: M.goals, shots: M.shots, touches: M.touches, st: M.st };
     const cb = M.onEnd;

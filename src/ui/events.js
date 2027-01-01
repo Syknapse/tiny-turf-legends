@@ -191,6 +191,11 @@ app.addEventListener('click', (e) => {
       go('hub');
       toast(`Cup ${curCup().no} begins!`);
       break;
+    case 'qmode':
+      Q.mode = el.dataset.m;
+      lsSet(QKEY, Q);
+      render();
+      break;
     case 'qplay':
       startQuick(+el.dataset.d);
       break;

@@ -5,6 +5,7 @@ import { storageOK, careerList, Q, SET } from '../store.js';
 import { crestT, SCREENS } from './core.js';
 import { draft, setDraft } from '../settings.js';
 import { RELEASE } from '../release.js';
+import { FEATS, TARGET } from '../scoring.js';
 
 SCREENS.home = () => {
   const cl = careerList();
@@ -26,10 +27,37 @@ SCREENS.home = () => {
  ${cl.length ? `<div class="center small onm" style="margin-top:6px">☁️ Last backup: ${ago(SET.lastBackup)}</div>` : ''}
  <div class="center small onm" style="margin-top:22px;line-height:1.5">Pull back on one of your players and let go to shoot.<br>First to 3 goals wins.<br><span style="opacity:.6">Version ${RELEASE}</span></div></div>`;
 };
+const quickRecord = () => {
+  const k = Q.skill || { w: 0, l: 0, pf: 0, pa: 0, best: 0 };
+  return Q.mode === 'skill'
+    ? `Your skill record: <b>${k.w}W – ${k.l}L</b> · points ${k.pf}–${k.pa}${k.best ? ` · best goal <b>${k.best}</b>` : ''}`
+    : `Your quick match record: <b>${Q.w}W – ${Q.l}L</b> · goals ${Q.gf}–${Q.ga}`;
+};
+const howPoints = () =>
+  `<div class="card"><h3>🎯 First to ${TARGET} points</h3><div class="muted small">Every goal is worth 1. Skill adds more, and bonuses add up.</div>${Object.values(
+    FEATS,
+  )
+    .filter((f) => f.pts)
+    .map(
+      (f) =>
+        `<div class="round"><span class="sp"><b>${f.label[0] + f.label.slice(1).toLowerCase()}</b><div class="muted small">${f.help}</div></span><span class="pill g">+${f.pts}</span></div>`,
+    )
+    .join('')}</div>`;
 SCREENS.quick =
   () => `<div class="wrap"><div class="top"><button class="back" data-a="home">&#8249;</button><h2>Quick match</h2></div>
- <div class="card"><div class="muted">Your quick match record: <b>${Q.w}W – ${Q.l}L</b> · goals ${Q.gf}–${Q.ga}</div><div class="muted small" style="margin-top:4px">You face a random club. Pick how tough they play.</div></div>
- <button class="btn" data-a="qplay" data-d="1">😊 Easy</button><button class="btn" data-a="qplay" data-d="3">😐 Medium</button><button class="btn" data-a="qplay" data-d="5">😤 Hard</button></div>`;
+ <div class="card"><h3>Game mode</h3><div class="seg">${[
+   ['classic', '⚽ Classic'],
+   ['skill', '🎯 Skill'],
+ ]
+   .map(
+     ([m, t]) =>
+       `<button class="${(Q.mode || 'classic') === m ? 'on' : ''}" data-a="qmode" data-m="${m}">${t}</button>`,
+   )
+   .join(
+     '',
+   )}</div><div class="muted small" style="margin-top:8px">${Q.mode === 'skill' ? 'Difficult goals are worth more.' : 'First to 3 goals wins.'}</div></div>
+ <div class="card"><div class="muted">${quickRecord()}</div><div class="muted small" style="margin-top:4px">You face a random club. Pick how tough they play.</div></div>
+ <button class="btn" data-a="qplay" data-d="1">😊 Easy</button><button class="btn" data-a="qplay" data-d="3">😐 Medium</button><button class="btn" data-a="qplay" data-d="5">😤 Hard</button>${Q.mode === 'skill' ? howPoints() : ''}</div>`;
 SCREENS.newcareer = () => {
   if (!draft) {
     const nm = shuffle(NAMES);

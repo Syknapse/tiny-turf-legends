@@ -1,0 +1,96 @@
+// What goals are worth in skill matches, using real shots on a real pitch.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DT, FH, applyPhys, makeWorld, moving, startLog, step } from '../../src/physics.js';
+import { FEATS, rateGoal } from '../../src/scoring.js';
+import { aiChoose } from '../../src/ai.js';
+
+applyPhys();
+// Everyone out of the way in a far corner area unless placed; `shot` is [piece, vx, vy].
+function play(place, [k, vx, vy], { log = true } = {}) {
+  const w = makeWorld();
+  w.b.forEach((o, i) => Object.assign(o, { x: 20 + (i % 4) * 36, y: i < 4 ? 500 : 455 }));
+  for (const i in place) Object.assign(w.b[i], { x: place[i][0], y: place[i][1] });
+  if (log) startLog(w, k);
+  Object.assign(w.b[k], { vx, vy });
+  for (let i = 0; i < 4000 && !w.goal && moving(w); i++) step(w, DT);
+  return w;
+}
+const rate = (w, k, team, save) => {
+  const { pts, feats } = rateGoal(w.log, k, team, save);
+  return [pts, ...feats.map((f) => f.f).sort()];
+};
+test('a plain goal is 1, and a counter-attack adds 1', () => {
+  const w = play({ 8: [170, 120], 3: [170, 180] }, [3, 0, -700]);
+  assert.equal(w.goal, 1);
+  assert.deepEqual(rate(w, 3, 0), [1]);
+  assert.deepEqual(rate(w, 3, 0, true), [2, 'counter']);
+});
+
+test('distance: halfway line, own half, own goal area', () => {
+  const from = (y) => rate(play({ 8: [170, y], 3: [170, y + 40] }, [3, 0, -1100]), 3, 0);
+  assert.deepEqual(from(270), [1], 'a kick-off is not a long shot');
+  assert.deepEqual(from(330), [2, 'long']);
+  assert.deepEqual(from(485), [4, 'area'], 'instead of the long shot, not on top of it');
+});
+
+test('the same feats count for the other team', () => {
+  const w = play({ 8: [170, FH - 330], 5: [170, FH - 370], 0: [20, 300], 1: [20, 340] }, [5, 0, 1100]);
+  assert.equal(w.goal, 2);
+  assert.deepEqual(rate(w, 5, 1), [2, 'long']);
+});
+
+test('each trick is recognised on its own', () => {
+  // ball, shooter (piece 3), teammate (2), opponent (6), direction in degrees, speed
+  const cases = [
+    ['wall', 3, [307, 121], [275, 129], [90, 46], [180, 158], 16, 900],
+    ['mate', 3, [31, 50], [66, 209], [188, 41], [283, 107], 258, 800],
+    ['run', 2, [217, 58], [306, 137], [157, 160], [56, 149], 340, 900],
+    ['opp', 2, [195, 81], [288, 184], [101, 69], [128, 55], 230, 700],
+    ['tight', 2, [290, 110], [291, 143], [152, 95], [63, 148], 303, 900],
+    ['post', 1, [176, 152], [218, 194], [285, 203], [83, 147], 208, 800],
+  ];
+  for (const [feat, pts, ball, shooter, mate, opp, angle, v] of cases) {
+    const r = (angle * Math.PI) / 180;
+    const w = play({ 8: ball, 3: shooter, 2: mate, 6: opp }, [3, Math.cos(r) * v, Math.sin(r) * v]);
+    assert.equal(w.goal, 1, feat);
+    assert.deepEqual(rate(w, 3, 0), [pts, feat]);
+  }
+});
+
+test('no bonus for own goals or for a goal from the other team’s shot', () => {
+  const w = play({ 8: [170, 120], 3: [170, 180] }, [3, 0, -700]);
+  assert.deepEqual(rateGoal(w.log, 3, 1).pts, 1);
+  assert.deepEqual(rateGoal([{ ball: true, hit: 2, x: 20, y: 400 }], 5, 0), { pts: 1, feats: [] });
+});
+
+test('keeping the log does not change the movement', () => {
+  const at = (log) =>
+    play({ 8: [100, 150], 3: [170, 220], 6: [150, 60] }, [3, -610, -333], { log }).b.map((o) => [o.x, o.y, o.vx, o.vy]);
+  assert.deepEqual(at(true), at(false));
+});
+
+test('good opponents go for goals that are worth more', () => {
+  // the same position, with and without skill scoring: the average goal must be worth more when points matter
+  const average = (skillMatch) => {
+    let pts = 0,
+      goals = 0;
+    for (let n = 0; n < 60; n++) {
+      const place = { 8: [110, 150], 3: [150, 230], 2: [60, 210], 6: [170, 30] };
+      const w = makeWorld();
+      w.b.forEach((o, i) => Object.assign(o, { x: 20 + (i % 4) * 36, y: i < 4 ? 500 : 455 }));
+      for (const i in place) Object.assign(w.b[i], { x: place[i][0], y: place[i][1] });
+      const a = aiChoose(w, 0, 0.95, skillMatch);
+      const r = play(place, [a.k, a.vx, a.vy]);
+      if (r.goal !== 1) continue;
+      goals++;
+      pts += rateGoal(r.log, a.k, 0).pts;
+    }
+    return pts / goals;
+  };
+  assert.ok(average(true) > average(false));
+});
+
+test('every feat has a label and a whole number of points', () => {
+  for (const f of Object.values(FEATS)) assert.ok(f.label && Number.isInteger(f.pts));
+});

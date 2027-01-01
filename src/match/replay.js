@@ -1,11 +1,13 @@
 /* Playing a replay, and its buttons. */
-import { BR, DT, moving, step } from '../physics.js';
+import { BR, DT, moving, startLog, step } from '../physics.js';
+import { featText } from '../scoring.js';
 import { toast } from '../util.js';
 import { cs } from '../settings.js';
 import { SFX, hitSound, vib } from '../sound.js';
 import { go } from '../ui/core.js';
 import { M, setM } from './state.js';
 import { afterGoal, goalStep } from './engine.js';
+import { floatAt } from './defence.js';
 import { encodeRep, repWorld } from './replay-data.js';
 
 function rpLoad(R) {
@@ -14,6 +16,11 @@ function rpLoad(R) {
   R.ph = 'move';
   R.t = 0;
   R.acc = 0;
+  // skill matches: show what earned the points, as it happens
+  if (M.skillMatch && R.i === R.turns.length - 1) {
+    startLog(R.w, T.k);
+    R.feats = M.feats.slice();
+  }
   SFX.kick();
 }
 export function startReplay(view) {
@@ -45,6 +52,11 @@ export function rpTick(dt) {
       R.acc -= DT;
       n++;
       if (w.goal) break;
+    }
+    while (w.log && R.feats.length && R.feats[0].at < w.log.length) {
+      const f = R.feats.shift(),
+        e = w.log[f.at];
+      floatAt(e.x, e.y, featText(f));
     }
     hitSound(w.hit);
     w.hit = 0;
