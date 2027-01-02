@@ -3,9 +3,11 @@ import { $, esc, shuffle, plural, ago } from '../util.js';
 import { CLUB_COLORS, NAMES } from '../clubs.js';
 import { storageOK, careerList, Q, SET } from '../store.js';
 import { crestT, SCREENS } from './core.js';
-import { draft, setDraft } from '../settings.js';
+import { draft, setDraft, sGet } from '../settings.js';
 import { RELEASE } from '../release.js';
-import { FEATS, TARGET } from '../scoring.js';
+import { FEATS } from '../scoring.js';
+import { SKILL_RULES } from '../rules.js';
+import { setItem } from './settings-screens.js';
 
 SCREENS.home = () => {
   const cl = careerList();
@@ -34,7 +36,7 @@ const quickRecord = () => {
     : `Your quick match record: <b>${Q.w}W – ${Q.l}L</b> · goals ${Q.gf}–${Q.ga}`;
 };
 const howPoints = () =>
-  `<div class="card"><h3>🎯 First to ${TARGET} points</h3><div class="muted small">Every goal is worth 1. Skill adds more, and bonuses add up.</div>${Object.values(
+  `<div class="card"><h3>🎯 First to ${sGet('k', 'target')} points</h3><div class="muted small">Every goal is worth 1. Skill adds more, and bonuses add up. An own goal costs you 1 and the other team kicks off.</div>${Object.values(
     FEATS,
   )
     .filter((f) => f.pts)
@@ -55,7 +57,7 @@ SCREENS.quick =
    )
    .join(
      '',
-   )}</div><div class="muted small" style="margin-top:8px">${Q.mode === 'skill' ? 'Difficult goals are worth more.' : 'First to 3 goals wins.'}</div></div>
+   )}</div><div class="muted small" style="margin-top:8px">${Q.mode === 'skill' ? 'Difficult goals are worth more.' : 'First to 3 goals wins.'}</div>${Q.mode === 'skill' ? SKILL_RULES[0].items.map((it) => setItem('k', it)).join('') : ''}</div>
  <div class="card"><div class="muted">${quickRecord()}</div><div class="muted small" style="margin-top:4px">You face a random club. Pick how tough they play.</div></div>
  <button class="btn" data-a="qplay" data-d="1">😊 Easy</button><button class="btn" data-a="qplay" data-d="3">😐 Medium</button><button class="btn" data-a="qplay" data-d="5">😤 Hard</button>${Q.mode === 'skill' ? howPoints() : ''}</div>`;
 SCREENS.newcareer = () => {

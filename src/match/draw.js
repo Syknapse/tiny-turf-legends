@@ -1,4 +1,5 @@
 /* Draws the match. */
+import { scoreText } from '../scoring.js';
 import {
   FW,
   FH,
@@ -344,7 +345,7 @@ export function draw() {
     ctx.fillText(M.teams[t].short, t ? hx + hw - 12 : hx + 12, hy + hh / 2);
     ctx.font = '900 26px system-ui,sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(M.score[t], t ? W / 2 + 44 : W / 2 - 44, hy + hh / 2);
+    ctx.fillText(scoreText(M.score[t]), t ? W / 2 + 44 : W / 2 - 44, hy + hh / 2);
   }
   if (M.round && !M.rp) {
     ctx.font = '800 10px system-ui,sans-serif';
@@ -376,8 +377,15 @@ export function draw() {
     }
     ctx.restore();
     txt = '';
-  } else if (M.phase === 'aim') txt = cs('hints') ? 'YOUR TURN · pull back a player & release' : 'YOUR TURN';
-  else if (M.phase === 'bot' && M.turn === 1) txt = M.teams[1].name + ' planning…';
+  } else if (M.phase === 'aim')
+    txt =
+      M.plays > 1
+        ? `YOUR TURN · play ${M.plays - M.left + 1} of ${M.plays}`
+        : cs('hints')
+          ? 'YOUR TURN · pull back a player & release'
+          : 'YOUR TURN';
+  else if (M.phase === 'bot' && M.turn === 1)
+    txt = `${M.teams[1].name} planning…${M.plays > 1 ? ` play ${M.plays - M.left + 1} of ${M.plays}` : ''}`;
   if (txt && ty < H - 4) {
     ctx.font = '800 12px system-ui,sans-serif';
     ctx.fillStyle = '#c9d6e3';

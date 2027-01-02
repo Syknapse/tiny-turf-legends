@@ -17,7 +17,7 @@ function play(place, [k, vx, vy], { log = true } = {}) {
   return w;
 }
 const rate = (w, k, team, save) => {
-  const { pts, feats } = rateGoal(w.log, k, team, save);
+  const { pts, feats } = rateGoal(w, k, team, save);
   return [pts, ...feats.map((f) => f.f).sort()];
 };
 test('a plain goal is 1, and a counter-attack adds 1', () => {
@@ -58,10 +58,17 @@ test('each trick is recognised on its own', () => {
   }
 });
 
-test('no bonus for own goals or for a goal from the other team’s shot', () => {
-  const w = play({ 8: [170, 120], 3: [170, 180] }, [3, 0, -700]);
-  assert.deepEqual(rateGoal(w.log, 3, 1).pts, 1);
-  assert.deepEqual(rateGoal([{ ball: true, hit: 2, x: 20, y: 400 }], 5, 0), { pts: 1, feats: [] });
+test('distance from the player to the ball: more than a third and more than half of the pitch', () => {
+  const from = (d) => rate(play({ 8: [170, 100], 3: [170, 100 + d] }, [3, 0, -1100]), 3, 0);
+  assert.deepEqual(from(170), [1]);
+  assert.deepEqual(from(190), [2, 'far']);
+  assert.deepEqual(from(280), [3, 'vfar'], 'instead of the shorter one, not on top of it');
+});
+
+test('an own goal costs a point, whatever the ball touched on the way', () => {
+  const w = play({ 8: [170, 120], 7: [170, 180] }, [7, 0, -700]);
+  assert.equal(w.goal, 1);
+  assert.deepEqual(rateGoal(w, 7, 0), { pts: -1, feats: [] });
 });
 
 test('keeping the log does not change the movement', () => {
@@ -84,7 +91,7 @@ test('good opponents go for goals that are worth more', () => {
       const r = play(place, [a.k, a.vx, a.vy]);
       if (r.goal !== 1) continue;
       goals++;
-      pts += rateGoal(r.log, a.k, 0).pts;
+      pts += rateGoal(r, a.k, 0).pts;
     }
     return pts / goals;
   };

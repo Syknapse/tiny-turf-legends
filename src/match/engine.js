@@ -15,7 +15,7 @@ import {
   startLog,
 } from '../physics.js';
 import { ruleSet } from '../rules.js';
-import { TARGET, featText, rateGoal } from '../scoring.js';
+import { featText, ptsText, rateGoal } from '../scoring.js';
 import { cs } from '../settings.js';
 import { SFX, vib } from '../sound.js';
 import { cv, showPitch } from './camera.js';
@@ -59,11 +59,25 @@ export function startMatch(o) {
       spin: 0,
       hist: [],
       rp: null,
+      target: o.target || 3,
+      plays: o.plays || 1, // shots in a row before the turn passes
+      left: o.plays || 1,
+      spell: 1, // counts the times a team has had the turn
       stopped: null, // the last save or block, for counter-attacks in skill matches
     }),
   );
   showPitch();
   beginTurn();
+}
+// after a shot that did not score: the same team again if it has plays left, else the other one
+export function nextPlay() {
+  if (--M.left <= 0) passTurn(1 - M.turn);
+  beginTurn();
+}
+function passTurn(team) {
+  M.turn = team;
+  M.left = M.plays;
+  M.spell++;
 }
 export function beginTurn() {
   M.phase = M.turn === 0 && !dev.auto ? 'aim' : 'bot';
@@ -103,7 +117,7 @@ export function fire(k, vx, vy) {
 export function onGoal() {
   const w = M.w,
     team = w.goal === 1 ? 0 : 1;
-  const counter = !!M.stopped && M.stopped.team === team && M.stopped.turn === w.turnNo - 1;
+  const counter = !!M.stopped && M.stopped.team === team && M.stopped.spell === M.spell - 1;
   creditTouch();
   analyzeTurn(team);
   const T = w.touches,
@@ -122,21 +136,23 @@ export function onGoal() {
     g.p = last.i;
     g.og = true;
   }
+  if (M.skillMatch && sh.team !== team) g = { t: team, p: sh.i, og: true };
   if (!g.og) {
     const st = TT.filter((t) => t.team === team && t.i === g.p).pop();
     if (st && (team === 0 ? st.py > FH / 2 : st.py < FH / 2)) g.long = true;
   }
   if (M.skillMatch) {
-    const { pts, feats } = rateGoal(w.log, w.shooter.team * 4 + w.shooter.i, team, counter);
+    const { pts, feats } = rateGoal(w, w.shooter.team * 4 + w.shooter.i, team, counter);
     g.pts = pts;
     g.feats = feats.map((f) => f.f);
     M.feats = feats;
     for (const f of feats) floatAt(w.log[f.at].x, w.log[f.at].y, featText(f));
   }
-  M.score[team] += g.pts || 1;
+  M.score[g.pts < 0 ? 1 - team : team] += g.pts || 1;
   M.goals.push(g);
   M.lastTeam = team;
-  if (team === 0 && !g.og && M.hist.length && cs('replay'))
+  // ours, and in skill matches theirs too when they earn a bonus
+  if ((team === 0 || g.pts > 1) && !g.og && M.hist.length && cs('replay'))
     M.repData = { turns: M.hist.slice(), gi: M.goals.length - 1, reach: M.w.b.slice(0, 4).map((o) => o.reach) };
   const B = w.b[8];
   if (team === 0) B.vy = Math.min(B.vy, -150);
@@ -154,7 +170,8 @@ export function onGoal() {
     team,
   };
   if (g.pts) {
-    M.banner.text += ` +${g.pts}`;
+    if (g.og) Object.assign(M.banner, { text: 'OWN GOAL', team: 1 - team, sub: M.names[1 - team][g.p] });
+    M.banner.text += ' ' + ptsText(g.pts);
     M.banner.feats = M.feats.map(featText).join(' · ');
   }
   M.banner.rep = !!M.repData && !dev.auto;
@@ -163,8 +180,7 @@ export function onGoal() {
   team === 0 ? SFX.goal() : SFX.concede();
 }
 export function afterGoal() {
-  const target = M.skillMatch ? TARGET : 3;
-  if (M.score[0] >= target || M.score[1] >= target) {
+  if (M.score[0] >= M.target || M.score[1] >= M.target) {
     M.over = true;
     const r = { score: M.score.slice(), goals: M.goals, shots: M.shots, touches: M.touches, st: M.st };
     const cb = M.onEnd;
@@ -173,11 +189,15 @@ export function afterGoal() {
     cb(r);
     return;
   }
-  const conceded = M.lastTeam === 0 ? 1 : 0;
+  // the team that conceded kicks off; after an own goal in a skill match, the other one does, so that an own goal
+  // is never a way out of trouble
+  const own = M.skillMatch && M.goals[M.goals.length - 1].og;
+  const kicks = own ? M.lastTeam : 1 - M.lastTeam;
   resetPositions(M.w, M.fm);
   M.hist = [];
   M.repData = null;
-  M.turn = conceded;
+  passTurn(kicks);
+  M.stopped = null;
   M.banner = null;
   beginTurn();
 }

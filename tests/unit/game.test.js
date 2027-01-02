@@ -9,7 +9,7 @@ import { blockWinner, curCup, recordMatch, startCup } from '../../src/career.js'
 import { decodeRep, encodeRep, repWorld, w8 } from '../../src/match/replay-data.js';
 import { swIsCurrent } from '../../tools/release.js';
 
-const { DT, FH, FORMS, FW, PR, applyPhys, makeWorld, moving, resetPositions, step } = physics;
+const { DT, FH, FORMS, FW, PR, applyPhys, makeWorld, moving, resetPositions, startLog, step } = physics;
 const run = (w) => {
   for (let i = 0; i < 4000 && !w.goal && moving(w); i++) step(w, DT);
   return w;
@@ -27,6 +27,30 @@ test('no kick-off formation can be beaten by the ball going straight down the mi
         w.b[8].vy = dir * 1100;
         run(w);
         assert.ok(w.touches.length, `formation ${f}, mirrored ${mx}, direction ${dir}`);
+      }
+  });
+});
+
+test('no kick-off formation allows a direct goal', () => {
+  applyPhys();
+  FORMS.forEach((_, f) => {
+    for (let k = 0; k < 4; k++)
+      for (const v of [500, 700, 900, 1010]) {
+        const start = makeWorld();
+        resetPositions(start, { f });
+        const p = start.b[k],
+          d = Math.hypot(FW / 2 - p.x, FH / 2 - p.y),
+          half = Math.asin(26 / d);
+        for (let a = -half; a <= half; a += 0.005) {
+          const w = makeWorld();
+          resetPositions(w, { f });
+          startLog(w, k);
+          const dir = Math.atan2(FH / 2 - p.y, FW / 2 - p.x) + a;
+          Object.assign(w.b[k], { vx: Math.cos(dir) * v, vy: Math.sin(dir) * v });
+          run(w);
+          const direct = w.log.every((e) => !e.ball || e.hit === k);
+          assert.ok(w.goal !== 1 || !direct, `formation ${f}, player ${k}, speed ${v}`);
+        }
       }
   });
 });

@@ -21,7 +21,7 @@ function simEval(w, k, vx, vy, team, tricks) {
   const atkGoalY = team === 1 ? FH : 0,
     ownY = team === 1 ? 0 : FH;
   if (s.goal) {
-    return s.goal === (team === 0 ? 1 : 2) ? 1000 * (tricks ? rateGoal(s.log, k, team).pts : 1) : -2000;
+    return s.goal === (team === 0 ? 1 : 2) ? 1000 * (tricks ? rateGoal(s, k, team).pts : 1) : -2000;
   }
   let sc = 0;
   const prog = team === 1 ? ball.y - by0 : by0 - ball.y;

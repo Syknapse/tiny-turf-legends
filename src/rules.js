@@ -159,6 +159,23 @@ export const COMFORT = [
     items: [{ k: 'bremind', label: 'Remind me to back up after each cup', type: 'toggle', def: true }],
   },
 ];
+// skill matches: chosen on the quick match screen
+export const SKILL_RULES = [
+  {
+    id: 'skill',
+    items: [
+      { k: 'target', label: 'Points to win', type: 'range', min: 5, max: 12, step: 1, def: 7, unit: ' pts' },
+      {
+        k: 'plays',
+        label: 'Plays per turn',
+        help: 'How many shots in a row each team takes before the turn passes',
+        type: 'choice',
+        def: 1,
+        opts: [1, 2, 3].map((v) => ({ v, t: String(v) })),
+      },
+    ],
+  },
+];
 const FORM_NAMES = ['Diamond', 'Arrow', 'Flat three', 'Box', 'Slant', 'Wide'];
 export const RULES = [
   {
@@ -328,5 +345,6 @@ function defsOf(sch) {
   return d;
 }
 export const CDEF = defsOf(COMFORT),
-  RDEF = defsOf(RULES);
+  RDEF = defsOf(RULES),
+  KDEF = defsOf(SKILL_RULES);
 export const ruleSet = (st) => Object.assign({}, RDEF, st || {});

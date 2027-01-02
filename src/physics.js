@@ -52,7 +52,8 @@ export function applyPhys(r) {
   ];
 }
 export const FORMS = [
-  // starting spots for the bottom team (x,y as fractions); index 0 is the deepest. Every shape covers the centre lane.
+  // starting spots for the bottom team (x,y as fractions); index 0 is the deepest. No shape allows a
+  // direct goal from the kick-off (there is a test for it).
   [
     [0.5, 0.935],
     [0.25, 0.8],
@@ -79,9 +80,9 @@ export const FORMS = [
   ],
   [
     [0.5, 0.935],
-    [0.3, 0.82],
-    [0.74, 0.74],
-    [0.44, 0.645],
+    [0.3, 0.83],
+    [0.6, 0.78],
+    [0.4, 0.66],
   ],
   [
     [0.5, 0.935],
@@ -148,6 +149,7 @@ export function cloneWorld(w) {
 export function startLog(w, k) {
   w.log = [];
   w.logK = k;
+  w.gap = Math.hypot(w.b[k].x - w.b[8].x, w.b[k].y - w.b[8].y); // from the shooter to the ball
 }
 function note(w, k, hit, speed) {
   const ball = k === 8;

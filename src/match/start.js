@@ -4,9 +4,9 @@ import { ROUNDS, TEAMS, TM } from '../clubs.js';
 import { aimOf, powerOf, keepOf } from '../skills.js';
 import { $, esc, rnd, cdist } from '../util.js';
 import { QKEY, lsSet, S, Q } from '../store.js';
-import { cr } from '../settings.js';
+import { cr, sGet } from '../settings.js';
 import { ruleSet } from '../rules.js';
-import { FEATS, TARGET } from '../scoring.js';
+import { FEATS, ptsText, scoreText } from '../scoring.js';
 import { curCup, oppSkill, recordMatch } from '../career.js';
 import { app } from '../ui/core.js';
 import { showPost } from '../ui/post.js';
@@ -45,7 +45,7 @@ export function startCareerMatch() {
 function pointsList(goals, o) {
   const line = (g) => {
     const why = g.feats.map((f) => FEATS[f].label.toLowerCase()).join(', ');
-    return `<div class="round"><b class="rn">${g.t === 0 ? 'You' : esc(o.short)}</b><span class="sp">${why || (g.og ? 'own goal' : 'goal')}</span><b>+${g.pts}</b></div>`;
+    return `<div class="round"><b class="rn">${(g.t === 0) !== g.og ? 'You' : esc(o.short)}</b><span class="sp">${why || (g.og ? 'own goal' : 'goal')}</span><b>${ptsText(g.pts)}</b></div>`;
   };
   return `<div class="card" id="points">${goals.map(line).join('')}</div>`;
 }
@@ -53,12 +53,15 @@ export function startQuick(d) {
   const o = rnd(TEAMS),
     home = '#ff7a45',
     skillMatch = Q.mode === 'skill',
+    target = skillMatch ? sGet('k', 'target') : 3,
     rec = skillMatch ? (Q.skill = Q.skill || { w: 0, l: 0, pf: 0, pa: 0, best: 0 }) : Q;
   let oc = o.color;
   if (cdist(oc, home) < 110) oc = o.alt;
   startMatch({
     mode: 'quick',
     skillMatch,
+    target,
+    plays: skillMatch ? sGet('k', 'plays') : 1,
     teams: [
       { name: 'You', short: 'YOU', color: home, labels: [1, 2, 3, 4] },
       { name: o.name, short: o.short, color: oc, labels: o.pl.map((p) => p[1]) },
@@ -75,7 +78,7 @@ export function startQuick(d) {
       const k = ruleSet(Q.rules).kick;
       return k === 'me' ? 0 : k === 'alt' ? (rec.w + rec.l) % 2 : null;
     })(),
-    round: `${skillMatch ? 'SKILL' : 'QUICK'} MATCH · ${['', 'EASY', '', 'MEDIUM', '', 'HARD'][d]}${skillMatch ? ` · FIRST TO ${TARGET}` : ''}`,
+    round: `${skillMatch ? 'SKILL' : 'QUICK'} MATCH · ${['', 'EASY', '', 'MEDIUM', '', 'HARD'][d]}${skillMatch ? ` · FIRST TO ${target}` : ''}`,
     names: [['', '', '', ''], o.pl.map((p) => p[0])],
     onEnd: (res) => {
       const w = res.score[0] > res.score[1];
@@ -84,13 +87,13 @@ export function startQuick(d) {
       if (skillMatch) {
         rec.pf += res.score[0];
         rec.pa += res.score[1];
-        rec.best = Math.max(rec.best, ...res.goals.map((g) => (g.t === 0 ? g.pts : 0)));
+        rec.best = Math.max(rec.best, ...res.goals.map((g) => (g.t === 0 && !g.og ? g.pts : 0)));
       } else {
         Q.gf += res.score[0];
         Q.ga += res.score[1];
       }
       lsSet(QKEY, Q);
-      app.innerHTML = `<div class="wrap" style="padding-top:60px"><div class="center" style="font-size:34px;font-weight:900;color:${w ? 'var(--acc)' : '#fff'}">${w ? 'YOU WIN!' : esc(o.name.toUpperCase()) + ' WIN'}</div><div class="row" style="justify-content:center;margin:16px 0;color:#fff"><span class="big">${res.score[0]} – ${res.score[1]}</span></div>${skillMatch ? pointsList(res.goals, o) : ''}<button class="btn pri" data-a="qplay" data-d="${d}">Play again</button><button class="btn" data-a="home">Menu</button></div>`;
+      app.innerHTML = `<div class="wrap" style="padding-top:60px"><div class="center" style="font-size:34px;font-weight:900;color:${w ? 'var(--acc)' : '#fff'}">${w ? 'YOU WIN!' : esc(o.name.toUpperCase()) + ' WIN'}</div><div class="row" style="justify-content:center;margin:16px 0;color:#fff"><span class="big">${scoreText(res.score[0])} – ${scoreText(res.score[1])}</span></div>${skillMatch ? pointsList(res.goals, o) : ''}<button class="btn pri" data-a="qplay" data-d="${d}">Play again</button><button class="btn" data-a="home">Menu</button></div>`;
       $('#cv').style.display = 'none';
       $('#mbtn').style.display = 'none';
       app.style.display = 'block';

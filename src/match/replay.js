@@ -69,7 +69,7 @@ export function rpTick(dt) {
       M.spin = 16;
       R.ph = 'net';
       R.t = 0;
-      if (!R.slow) SFX.goal();
+      if (!R.slow) top ? SFX.goal() : SFX.concede();
       else SFX.slowGoal();
       return;
     }

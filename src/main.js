@@ -11,7 +11,7 @@ import { tie, blockWinner, startCup, recordMatch } from './career.js';
 import { ui, go, render } from './ui/core.js';
 import { M } from './match/state.js';
 import { camTick } from './match/camera.js';
-import { beginTurn, fire, onGoal, afterGoal, goalStep } from './match/engine.js';
+import { nextPlay, fire, onGoal, afterGoal, goalStep } from './match/engine.js';
 import { creditTouch, liveSaves, analyzeTurn } from './match/defence.js';
 import { encodeRep, decodeRep } from './match/replay-data.js';
 import { startReplay, rpTick } from './match/replay.js';
@@ -60,8 +60,7 @@ function tick(dt) {
       M.acc = 0;
       creditTouch();
       analyzeTurn(-1);
-      M.turn = 1 - M.turn;
-      beginTurn();
+      nextPlay();
     }
   } else if (M.phase === 'bot') {
     M.botT += dt * sp;

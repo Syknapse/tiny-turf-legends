@@ -6,7 +6,7 @@ import { sGet, fmtV, changedCount } from '../settings.js';
 import { ui, crestT, SCREENS } from './core.js';
 import { RELEASE } from '../release.js';
 
-function setItem(sc, it, ro) {
+export function setItem(sc, it, ro) {
   const dis = it.disabled || ro,
     v = it.disabled ? it.def : sGet(sc, it.k),
     changed = !it.disabled && v !== it.def;

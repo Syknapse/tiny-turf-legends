@@ -1,8 +1,8 @@
 /* Reads and writes the values described in rules.js.
    cs(key) = comfort setting, cr(key) = rule of the open career.
-   Scopes used by the screens: c comfort, q quick match, d draft of a new career, v view only. */
+   Scopes used by the screens: c comfort, q quick match, d draft of a new career, v view only, k skill matches. */
 import { QKEY, lsSet, S, Q, SET, saveSet } from './store.js';
-import { COMFORT, RULES, CDEF, RDEF } from './rules.js';
+import { COMFORT, RULES, SKILL_RULES, CDEF, RDEF, KDEF } from './rules.js';
 
 export function cr(k) {
   const v = S && S.rules && S.rules[k];
@@ -17,14 +17,16 @@ function sStore(sc) {
     ? SET.c
     : sc === 'q'
       ? (Q.rules = Q.rules || {})
-      : sc === 'd'
-        ? (draft.rules = draft.rules || {})
-        : sc === 'v'
-          ? (S && S.rules) || {}
-          : {};
+      : sc === 'k'
+        ? (Q.skillRules = Q.skillRules || {})
+        : sc === 'd'
+          ? (draft.rules = draft.rules || {})
+          : sc === 'v'
+            ? (S && S.rules) || {}
+            : {};
 }
 export function sDefs(sc) {
-  return sc === 'c' ? CDEF : RDEF;
+  return sc === 'c' ? CDEF : sc === 'k' ? KDEF : RDEF;
 }
 export function sGet(sc, k) {
   const v = sStore(sc)[k];
@@ -32,7 +34,7 @@ export function sGet(sc, k) {
 }
 function sPersist(sc) {
   if (sc === 'c') saveSet();
-  else if (sc === 'q') lsSet(QKEY, Q);
+  else if (sc === 'q' || sc === 'k') lsSet(QKEY, Q);
 }
 export function sSet(sc, k, v) {
   if (sc === 'v') return;
@@ -60,5 +62,6 @@ export function setDraft(d) {
   draft = d;
 }
 export function findItem(sc, k) {
-  for (const sec of sc === 'c' ? COMFORT : RULES) for (const it of sec.items) if (it.k === k) return it;
+  for (const sec of sc === 'c' ? COMFORT : sc === 'k' ? SKILL_RULES : RULES)
+    for (const it of sec.items) if (it.k === k) return it;
 }

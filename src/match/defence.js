@@ -96,7 +96,7 @@ export function analyzeTurn(scored) {
       if (half && headed(t, def)) {
         done.add(t.i);
         stopped = true;
-        M.stopped = { team: def, turn: w.turnNo };
+        M.stopped = { team: def, spell: M.spell };
         credit(def, t.i, inBox(t.px, t.py, def) ? 'sv' : 'bl', null, M.live.has(def * 4 + t.i));
       }
     }
