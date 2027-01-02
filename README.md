@@ -8,4 +8,9 @@ Play: https://syknapse.github.io/tiny-turf-legends/
 - Works offline once loaded; add it to your phone's home screen from Chrome.
 - Saves are kept in the browser's local storage on your device.
 
-[CLAUDE.md](CLAUDE.md) describes the code, the tests and how to release a new version.
+## Documentation
+
+- [CLAUDE.md](CLAUDE.md): the code, the tests and how to release a new version
+- [How we work](docs/how-we-work.md): how changes are made, simulated and checked
+- [Decisions](docs/decisions.md): why the rules and numbers are what they are
+- [The story and what we learned](https://github.com/Syknapse/maestra/tree/main/gaming/tiny-turf-legends): how the project started, the physics, and how the opponent thinks (private, only Syk can open it)

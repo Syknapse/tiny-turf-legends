@@ -8,7 +8,11 @@
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "release": "node tools/release.js"
+    "simulate": "node tools/simulate.js",
+    "compare": "node tools/compare.js",
+    "screenshots": "node tools/screenshots.js",
+    "release": "node tools/release.js",
+    "live": "node tools/check-live.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

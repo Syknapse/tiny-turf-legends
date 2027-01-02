@@ -1,45 +1,12 @@
-// Shared helpers: a static server for the site and a phone-sized browser page that records errors.
+// Shared helpers: a phone-sized browser page that records errors.
 import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
-import { extname, join, normalize } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { after } from 'node:test';
+import { serve } from './server.js';
+
+export { ROOT, serve } from './server.js';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-// TTL_ROOT lets the same tests run against another copy of the game, such as an older version
-export const ROOT = process.env.TTL_ROOT || fileURLToPath(new URL('../../', import.meta.url));
-const TYPES = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.png': 'image/png',
-  '.webmanifest': 'application/manifest+json',
-};
-
-export async function serve(root = ROOT) {
-  const server = createServer(async (req, res) => {
-    let path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
-    if (path.endsWith('/')) path += 'index.html';
-    try {
-      const body = await readFile(join(root, path));
-      res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'application/octet-stream' });
-      res.end(body);
-    } catch {
-      res.writeHead(404).end();
-    }
-  });
-  await new Promise((done) => server.listen(0, done));
-  return {
-    url: `http://localhost:${server.address().port}/`,
-    close: () => {
-      server.closeAllConnections();
-      server.close();
-    },
-  };
-}
-
 const site = await serve();
 const browser = await chromium.launch();
 after(async () => {

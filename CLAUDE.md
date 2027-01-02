@@ -3,6 +3,10 @@
 Offline phone game (4 v 4 tabletop football with a career mode). Plain HTML, CSS and JavaScript modules: no framework,
 no build step, no runtime dependencies. GitHub Pages serves the root of `main`, so **a push to `main` is a release**.
 
+**Before changing anything, read [docs/how-we-work.md](docs/how-we-work.md)**: how a change is measured, checked and
+released, and the tools for it. [docs/decisions.md](docs/decisions.md) says why the rules and numbers are what they are:
+read it before changing one, and update it when a decision is made.
+
 ## Rules that protect players
 
 - Never rename the `flickcup_*` storage keys (`src/store.js`). People's careers live under them.
@@ -44,6 +48,9 @@ no build step, no runtime dependencies. GitHub Pages serves the root of `main`, 
 
     npm install && npm start      # http://localhost:8000 (modules do not load from file://)
     npm test                      # everything, about 40 s; npm run test:unit for the quick ones
+    npm run simulate              # computer against computer, for balance
+    npm run compare               # did anything change that should not have?
+    npm run screenshots           # the main screens at phone size
     npm run format
 
 The browser tests need Playwright with Chromium. Claude Code cloud sessions have it; elsewhere:
@@ -53,4 +60,13 @@ The browser tests need Playwright with Chromium. Claude Code cloud sessions have
 
 1. `npm run release -- 4.7` sets the version players see, refreshes the file list in `sw.js`, and runs lint and tests.
    Run it after the last change: phones refuse a version whose files do not match that list.
-2. Only if it ends with "Ready to publish": commit and push to `main`.
+2. Only if it ends with "Ready to publish": commit and push to `main`, with no pull request.
+3. `npm run live` checks that the live site has every file.
+
+Changes to docs, tools or tests alone need no new version.
+
+## Related
+
+The story of the project and what we learned (technology, physics, how the opponent thinks) is in Syk's private repo:
+[maestra/gaming/tiny-turf-legends](https://github.com/Syknapse/maestra/tree/main/gaming/tiny-turf-legends). That folder is
+for learning; anything needed to work on the game belongs here. This repo is public: never copy private content into it.
