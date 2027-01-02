@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DT, FH, applyPhys, makeWorld, moving, startLog, step } from '../../src/physics.js';
-import { FEATS, bonusText, rateGoal } from '../../src/scoring.js';
+import { FEATS, bonusText, rateGoal, resultText, scoreAfter } from '../../src/scoring.js';
 import { aiChoose } from '../../src/ai.js';
 
 applyPhys();
@@ -117,4 +117,16 @@ test('good opponents go for goals that are worth more', () => {
 
 test('every feat has a label and a whole number of points', () => {
   for (const f of Object.values(FEATS)) assert.ok(f.label && Number.isInteger(f.pts));
+});
+
+test('running score, in classic and skill matches', () => {
+  assert.deepEqual(scoreAfter([{ t: 0 }, { t: 1, og: true }, { t: 0 }]), [2, 1]);
+  const skill = [
+    { t: 0, pts: 3 },
+    { t: 0, og: true, pts: -1 },
+    { t: 1, pts: 2 },
+  ];
+  assert.deepEqual(scoreAfter(skill), [3, 1]);
+  assert.deepEqual(scoreAfter(skill, 2), [3, -1]);
+  assert.equal(resultText(7, -1), '7–−1');
 });

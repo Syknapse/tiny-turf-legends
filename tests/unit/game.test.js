@@ -115,3 +115,37 @@ test('thirty cups in a row keep consistent brackets and awards', () => {
   assert.equal(S.cups.length, 30);
   assert.equal(typeof blockWinner, 'function');
 });
+
+test('thirty cups in a skill career: point scores, awards, and own goals that cost points', () => {
+  const players = ['A', 'B', 'C', 'D'].map((name, i) => ({ name, num: i + 1 }));
+  const club = { name: 'Skill', short: 'S', color: '#f00', players };
+  addCareer(migrate({ created: 2, skill: { target: 9, plays: 2 }, club, cups: [], matches: [], events: [] }));
+  const four = () => [0, 0, 0, 0];
+  for (let n = 1; n <= 30; n++) {
+    startCup();
+    const cup = curCup();
+    for (const v of cup.via) if (v) assert.ok(v.sw >= 9 && v.sw <= 11 && v.sl < 9 && v.sl >= 0);
+    while (cup.status === 'live') {
+      const win = Math.random() < 0.7;
+      const goals = [
+        { t: win ? 0 : 1, p: 1, og: false, pts: 5, feats: ['wall', 'mate'] },
+        { t: win ? 0 : 1, p: 1, og: true, pts: -1, feats: [] },
+        { t: win ? 0 : 1, p: 2, og: false, pts: 4, feats: ['area'] },
+      ];
+      const { m } = recordMatch({
+        score: win ? [9, -1] : [-1, 9],
+        goals,
+        shots: four(),
+        touches: four(),
+        st: four().map(() => ({ sv: 0, bl: 0, onT: 0 })),
+      });
+      assert.ok(m.headline && !/undefined|NaN|[^–]-\d/.test(m.headline), m.headline);
+    }
+    assert.ok(cup.final.sw >= 9 && cup.final.sl < 9);
+    assert.ok(cup.awards.boot.n >= 2);
+  }
+  const wins = S.matches.filter((m) => m.us > m.them).length;
+  assert.equal(S.club.players[1].goals, wins, 'a goal is still one goal');
+  assert.equal(S.club.players[1].ogs, S.matches.length - wins);
+  assert.equal(S.events.filter((e) => e.text.startsWith('🌟')).length, wins * 2);
+});

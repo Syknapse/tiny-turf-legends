@@ -145,6 +145,9 @@ export function onGoal() {
     const { pts, feats } = rateGoal(w, w.shooter.team * 4 + w.shooter.i, team, counter);
     g.pts = pts;
     g.feats = feats.map((f) => f.f);
+    // long range means the same as the bonus here: where the ball was, not the player
+    delete g.long;
+    if (g.feats.includes('long') || g.feats.includes('area')) g.long = true;
     M.feats = feats;
     for (const f of feats) floatAt(w.log[f.at].x, w.log[f.at].y, featText(f));
   }

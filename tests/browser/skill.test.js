@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { act, openGame, until } from './helpers.js';
+import { act, autoMatch, openGame, until, visitTabs } from './helpers.js';
 
 const quick = (page) => page.evaluate(() => JSON.parse(localStorage.flickcup_quick_v1));
 
@@ -116,5 +116,76 @@ test('several plays per turn, plain goals, own goals and replays of their best g
   await until(page, () => window.FC.M.banner);
   s = await state(page);
   assert.deepEqual([s.score, s.text], [[0, 2], 'GOAL! 1']);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a skill career: choices at founding, points, a saved goal, and the whole cup', async () => {
+  const page = await openGame();
+  await act(page, 'newcareer');
+  await page.fill('#cname', 'Trick Town');
+  await act(page, 'dmode', '[data-m=skill]');
+  await page.$eval('[data-rng=target]', (el) => {
+    el.value = 6;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await act(page, 'sv', '[data-k=plays][data-v="2"]');
+  assert.equal(await page.inputValue('#cname'), 'Trick Town', 'choices do not lose what was typed');
+  await act(page, 'found');
+  assert.deepEqual(await page.evaluate(() => window.FC.S.skill), { target: 6, plays: 2 });
+
+  // first goal: a long shot, saved from the replay
+  await act(page, 'play');
+  await until(page, () => window.FC.M.phase === 'aim');
+  await shoot(page, 3, [170, 370], [170, 330], -1100);
+  await page.click('[data-r=save]');
+  await page.click('[data-r=skip]');
+  await page.evaluate(() => {
+    Object.assign(window.FC, { auto: true, speed: 25 });
+    if (window.FC.M.phase === 'aim') window.FC.M.phase = 'bot';
+  });
+  await page.waitForSelector('#app [data-a=hub]', { timeout: 90000 });
+  const first = await page.evaluate(() => window.FC.S.matches[0]);
+  assert.ok(Math.max(first.us, first.them) >= 6);
+  assert.deepEqual([first.goals[0].pts, first.goals[0].feats], [2, ['long']]);
+  for (const g of first.goals)
+    assert.equal(
+      !!g.long,
+      g.feats.some((f) => f === 'long' || f === 'area'),
+    );
+  assert.match(await page.textContent('.gt'), /\(2\)/);
+  await act(page, 'hub');
+  await page.evaluate(() => (window.FC.auto = false));
+  assert.match(await page.textContent('.ev.rep'), /\(2–0\)/);
+  await act(page, 'replay');
+  await until(page, () => window.FC.M.fl.some((f) => f.text === 'LONG SHOT +1'));
+  assert.deepEqual(await page.evaluate(() => window.FC.M.score), [2, 0]);
+  await page.click('[data-r=close]');
+
+  while (await page.locator('[data-a=play]').count()) await autoMatch(page);
+  await visitTabs(page);
+  await page.waitForSelector('#skillrec');
+  await act(page, 'tab', '[data-t=squad]');
+  await act(page, 'player', '[data-p="3"]');
+  await page.click('.modal [data-a=close]');
+  await act(page, 'page', '[data-p=crules]');
+  assert.ok(await page.$$eval('.seg button, .rng input', (x) => x.every((b) => b.disabled)));
+  const html = await page.evaluate(() => document.body.innerText + JSON.stringify(window.FC.S.events));
+  assert.ok(!/undefined|NaN/.test(html));
+  await page.reload();
+  assert.equal(await page.evaluate(() => window.FC.S.skill.target), 6);
+  assert.deepEqual(page.errors, []);
+});
+
+test('no Save button on the replay of an opponent’s goal', async () => {
+  const page = await openGame();
+  await act(page, 'newcareer');
+  await page.fill('#cname', 'X');
+  await act(page, 'dmode', '[data-m=skill]');
+  await act(page, 'found');
+  await act(page, 'play');
+  await until(page, () => ['aim', 'bot'].includes(window.FC.M.phase));
+  await shoot(page, 7, [170, 160], [170, 210], 1100);
+  await page.waitForSelector('[data-r=skip]');
+  assert.equal(await page.locator('[data-r=save]').count(), 0);
   assert.deepEqual(page.errors, []);
 });

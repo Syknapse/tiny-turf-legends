@@ -28,8 +28,10 @@ no build step, no runtime dependencies. GitHub Pages serves the root of `main`, 
 | `match/`                             | The match: `engine.js` flow, `defence.js` stats, `replay*.js`, `camera.js`, `input.js`, `draw.js` |
 | `updates.js`, `sw.js`                | Offline copy and updates                                                                          |
 
-- Skill matches (quick matches only so far): `scoring.js` holds the points, `SKILL_RULES` in `rules.js` the target and plays per turn. It rates a goal from the
-  contact log that `physics.js` keeps (`startLog`), which only watches and must never change the movement.
+- Skill matches: `scoring.js` holds the points, `SKILL_RULES` in `rules.js` the target and plays per turn. A goal is
+  rated from the contact log that `physics.js` keeps (`startLog`), which only watches and must never change the movement.
+- A skill career has `S.skill` (target and plays, fixed at founding). Its scores are points; goals still count as goals
+  for levels and awards. Classic goals have no `pts`.
 - No circular imports. They caused a blank screen at startup once.
 - A module's exported variables can only be replaced by that module, so others call a function (`setM`, `useCareer`...).
 - `updates.js` must not import anything from the game: it is what replaces a version that fails to start.

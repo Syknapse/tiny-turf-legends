@@ -767,3 +767,8 @@ label.lb {
   justify-content: center;
   flex: none;
 }
+.how summary {
+  color: var(--on);
+  font-weight: 800;
+  padding: 6px 4px;
+}

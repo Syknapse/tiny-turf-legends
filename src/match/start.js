@@ -1,19 +1,19 @@
 /* Sets up a career match, a quick match or a saved goal to watch. */
-import { applyPhys, makeWorld } from '../physics.js';
+import { DT, applyPhys, makeWorld, startLog, step } from '../physics.js';
 import { ROUNDS, TEAMS, TM } from '../clubs.js';
 import { aimOf, powerOf, keepOf } from '../skills.js';
 import { $, esc, rnd, cdist } from '../util.js';
 import { QKEY, lsSet, S, Q } from '../store.js';
 import { cr, sGet } from '../settings.js';
 import { ruleSet } from '../rules.js';
-import { FEATS, bonusText, scoreText } from '../scoring.js';
+import { bonusText, featNames, rateGoal, scoreAfter, scorer, scoreText } from '../scoring.js';
 import { curCup, oppSkill, recordMatch } from '../career.js';
 import { app } from '../ui/core.js';
 import { showPost } from '../ui/post.js';
 import { setM } from './state.js';
 import { showPitch } from './camera.js';
 import { startMatch } from './engine.js';
-import { decodeRep } from './replay-data.js';
+import { decodeRep, repWorld } from './replay-data.js';
 import { startReplay } from './replay.js';
 
 export function startCareerMatch() {
@@ -24,6 +24,9 @@ export function startCareerMatch() {
   const P = S.club.players;
   startMatch({
     mode: 'career',
+    skillMatch: !!S.skill,
+    target: S.skill ? S.skill.target : 3,
+    plays: S.skill ? S.skill.plays : 1,
     teams: [
       { name: S.club.name, short: S.club.short, color: S.club.color, labels: P.map((p) => p.num) },
       { name: o.name, short: o.short, color: oc, labels: o.pl.map((p) => p[1]) },
@@ -34,7 +37,7 @@ export function startCareerMatch() {
     rules: ruleSet(S.rules),
     kick: cr('kick') === 'me' ? 0 : cr('kick') === 'alt' ? S.matches.length % 2 : null,
     skill: oppSkill(o.id, cup.round, cup.no),
-    round: `CUP ${cup.no} · ${ROUNDS[cup.round].toUpperCase()}`,
+    round: `CUP ${cup.no} · ${ROUNDS[cup.round].toUpperCase()}${S.skill ? ` · FIRST TO ${S.skill.target}` : ''}`,
     names: [P.map((p) => p.name), o.pl.map((p) => p[0])],
     onEnd: (res) => {
       showPost(recordMatch(res));
@@ -43,10 +46,8 @@ export function startCareerMatch() {
 }
 // after a skill match: how every goal earned its points
 function pointsList(goals, o) {
-  const line = (g) => {
-    const why = g.feats.map((f) => FEATS[f].label.toLowerCase()).join(', ');
-    return `<div class="round"><b class="rn">${(g.t === 0) !== g.og ? 'You' : esc(o.short)}</b><span class="sp">${why || (g.og ? 'own goal' : 'goal')}</span><span class="bonus">${bonusText(g.pts)}</span><b class="total">${scoreText(g.pts)}</b></div>`;
-  };
+  const line = (g) =>
+    `<div class="round"><b class="rn">${scorer(g) === 0 ? 'You' : esc(o.short)}</b><span class="sp">${featNames(g) || (g.og ? 'own goal' : 'goal')}</span><span class="bonus">${bonusText(g.pts)}</span><b class="total">${scoreText(g.pts)}</b></div>`;
   return `<div class="card" id="points">${goals.map(line).join('')}</div>`;
 }
 export function startQuick(d) {
@@ -100,6 +101,16 @@ export function startQuick(d) {
     },
   });
 }
+// where each trick of a saved goal happens: play the shot once more and rate it
+function featsAgain(g, D) {
+  const shot = D.turns[D.turns.length - 1],
+    w = repWorld(shot, D.reach);
+  startLog(w, shot.k);
+  for (let i = 0; i < 3000 && !w.goal; i++) step(w, DT);
+  return w.goal === 1
+    ? rateGoal(w, shot.k, 0, g.feats.includes('counter')).feats.filter((f) => g.feats.includes(f.f))
+    : [];
+}
 export function playSaved(mid, gi) {
   const m = S.matches[mid - 1],
     g = m && m.goals[gi];
@@ -108,9 +119,6 @@ export function playSaved(mid, gi) {
   let oc = o.color;
   if (cdist(oc, S.club.color) < 110) oc = o.alt;
   const P = S.club.players;
-  let a = 0,
-    b = 0;
-  for (let i = 0; i <= gi; i++) m.goals[i].t === 0 ? a++ : b++;
   const D = decodeRep(g.rep);
   applyPhys(ruleSet(S.rules));
   setM({
@@ -124,7 +132,9 @@ export function playSaved(mid, gi) {
     plevels: [0, 0, 0, 0],
     round: `${P[g.p].name.toUpperCase()} · CUP ${m.cup} ${ROUNDS[m.round].toUpperCase()}`,
     w: makeWorld(),
-    score: [a, b],
+    skillMatch: !!g.pts,
+    feats: g.pts ? featsAgain(g, D) : null,
+    score: scoreAfter(m.goals, gi + 1),
     turn: 0,
     phase: 'replay',
     drag: null,

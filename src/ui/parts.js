@@ -1,4 +1,5 @@
 /* Goal lists, skill bars and award tiles shared by several screens. */
+import { bonusText, featNames, resultText, scoreAfter, scorer, scoreText } from '../scoring.js';
 import { ROUNDS, TM } from '../clubs.js';
 import { esc, plural } from '../util.js';
 import { S } from '../store.js';
@@ -11,7 +12,7 @@ export function awardsWon(c) {
     .map((k) => `${L[k]}: ${S.club.players[c.awards[k].p].name}`);
 }
 function goalTag(g) {
-  return g.long ? ' 🚀' : '';
+  return (g.long ? ' 🚀' : '') + (g.pts > 1 ? ` <span class="bonus">${bonusText(g.pts)}</span>` : '');
 }
 export function goalLine(m) {
   const o = TM(m.opp);
@@ -21,17 +22,17 @@ export function goalLine(m) {
         ? g.og
           ? `<span>⚽ OG (${esc(o.pl[g.p][0])})</span>`
           : `<span>⚽ <b>${esc(S.club.players[g.p].name)}</b>${goalTag(g)}</span>`
-        : `<span class="muted">${g.og ? 'OG ' + esc(S.club.players[g.p].name) : esc(o.pl[g.p][0])}</span>`,
+        : `<span class="muted">${g.og ? 'OG ' + esc(S.club.players[g.p].name) : esc(o.pl[g.p][0]) + (g.pts > 1 ? goalTag({ pts: g.pts }) : '')}</span>`,
     )
     .join(' · ');
 }
 export function goalTable(m) {
   const o = TM(m.opp);
-  let a = 0,
-    b = 0;
   const rows = m.goals
-    .map((g) => {
-      g.t === 0 ? a++ : b++;
+    .map((g, i) => {
+      const side = scorer(g),
+        why = featNames(g) && `<div class="muted small">${featNames(g)}</div>`,
+        pts = g.pts ? ` <b>(${scoreText(g.pts)})</b>` : '';
       const who =
         g.t === 0
           ? g.og
@@ -40,7 +41,7 @@ export function goalTable(m) {
           : g.og
             ? `OG <span class="muted">(${esc(S.club.players[g.p].name)})</span>`
             : `<b>${esc(o.pl[g.p][0])}</b>${goalTag(g)}`;
-      return `<tr><td class="l">${g.t === 0 ? '⚽ ' + who : ''}</td><td class="c">${a}–${b}</td><td class="r">${g.t === 1 ? who + ' ⚽' : ''}</td></tr>`;
+      return `<tr><td class="l">${side === 0 ? '⚽ ' + who + pts + why : ''}</td><td class="c">${resultText(...scoreAfter(m.goals, i + 1))}</td><td class="r">${side === 1 ? who + pts + ' ⚽' + why : ''}</td></tr>`;
     })
     .join('');
   return `<table class="gt"><tr><th>${esc(S.club.short)}</th><th></th><th>${esc(o.short)}</th></tr>${rows}</table>`;
@@ -80,7 +81,7 @@ export function matchCard(m) {
   const o = TM(m.opp),
     w = m.us > m.them;
   return `<div class="ev" data-a="match" data-m="${m.id}"><div class="muted small">Cup ${m.cup} · ${ROUNDS[m.round]}</div><div class="hl">${esc(m.headline)}</div>
-  <div class="row" style="margin-top:6px"><span class="pill ${w ? 'w' : 'l'}">${w ? 'W' : 'L'} ${m.us}–${m.them}</span><span class="small">vs ${esc(o.name)}</span></div>
+  <div class="row" style="margin-top:6px"><span class="pill ${w ? 'w' : 'l'}">${w ? 'W' : 'L'} ${resultText(m.us, m.them)}</span><span class="small">vs ${esc(o.name)}</span></div>
   <div class="small" style="margin-top:6px">${goalLine(m)}</div></div>`;
 }
 export function skill(icon, name, l, T, val, unit, color) {

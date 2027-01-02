@@ -1,11 +1,12 @@
 /* The club screen and its five tabs. */
+import { featNames, resultText } from '../scoring.js';
 import { ROUNDS, TEAMS, TM } from '../clubs.js';
 import { AIM_LV, POWER_LV, KEEP_LV, TH, aimOf, powerOf, keepOf } from '../skills.js';
 import { esc, plural } from '../util.js';
 import { S } from '../store.js';
 import { RULES } from '../rules.js';
 import { changedCount } from '../settings.js';
-import { nameOf, curCup, isNem } from '../career.js';
+import { bestGoal, nameOf, curCup, isNem } from '../career.js';
 import { badge, ui, crestT, crest, pnum, stars, SCREENS } from './core.js';
 import { needBackup } from '../backup.js';
 import { awardsWon, goalLine, matchCard, skill, AIMC, POWC, KEEPC, awardChips, awardTile } from './parts.js';
@@ -21,14 +22,17 @@ SCREENS.hub = () => {
       ts = S.teams[o.id] || { p: 0 },
       v = cup.via[cup.round],
       lines = [];
-    if (v) lines.push(`Through after beating <b>${esc(TM(v.beat).name)}</b> ${v.sw}–${v.sl} in the ${ROUNDS[v.round]}`);
+    if (v)
+      lines.push(
+        `Through after beating <b>${esc(TM(v.beat).name)}</b> ${resultText(v.sw, v.sl)} in the ${ROUNDS[v.round]}`,
+      );
     if (isNem(o.id)) lines.push(`😈 Your nemesis. They have knocked you out ${plural(ts.elim, 'time')}.`);
     if (ts.p > 0) {
-      lines.push(`Head to head: you've won ${ts.l} of ${ts.p} (goals ${ts.ga}–${ts.gf})`);
+      lines.push(`Head to head: you've won ${ts.l} of ${ts.p} (${S.skill ? 'points' : 'goals'} ${ts.ga}–${ts.gf})`);
       const last = [...S.matches].reverse().find((m) => m.opp === o.id);
       if (last)
         lines.push(
-          `Last meeting: ${last.us > last.them ? 'won' : 'lost'} ${last.us}–${last.them}, Cup ${last.cup} ${ROUNDS[last.round]}`,
+          `Last meeting: ${last.us > last.them ? 'won' : 'lost'} ${resultText(last.us, last.them)}, Cup ${last.cup} ${ROUNDS[last.round]}`,
         );
       const sc = Object.entries(ts.sc).sort((a, b) => b[1] - a[1])[0];
       if (sc) lines.push(`Danger man: #${o.pl[sc[0]][1]} ${esc(o.pl[sc[0]][0])}, ${plural(sc[1], 'goal')} against you`);
@@ -45,7 +49,7 @@ SCREENS.hub = () => {
     <button class="btn pri" data-a="play">Play the ${ROUNDS[cup.round]} ▶</button></div>`;
   } else {
     const f = cup.final;
-    next = `<div class="card center">${cup.status === 'won' ? `<div style="font-size:34px">🏆</div><div class="hl">Cup ${cup.no} champions!</div>` : `<div class="hl">Out of Cup ${cup.no}</div><div class="muted">${esc(nameOf(f.w))} beat ${esc(nameOf(f.l))} ${f.sw}–${f.sl} in the Final</div>`}
+    next = `<div class="card center">${cup.status === 'won' ? `<div style="font-size:34px">🏆</div><div class="hl">Cup ${cup.no} champions!</div>` : `<div class="hl">Out of Cup ${cup.no}</div><div class="muted">${esc(nameOf(f.w))} beat ${esc(nameOf(f.l))} ${resultText(f.sw, f.sl)} in the Final</div>`}
     ${needBackup() ? `<button class="btn gold" data-a="share">☁️ Back up your progress</button>` : ''}
     <button class="btn pri" data-a="newcup">Start Cup ${cup.no + 1} ▶</button></div>`;
   }
@@ -54,10 +58,10 @@ SCREENS.hub = () => {
       return `<div class="round"><span class="rn">${rn}</span><span class="crest sm" style="background:#dfe5eb;color:#8b97a4;border-color:#fff">?</span><span class="sp small muted">To be decided</span></div>`;
     const id = cup.opps[r],
       res = cup.res[r];
-    return `<div class="round"><span class="rn">${rn}</span>${crest(id, 'sm')}<span class="sp small" style="font-weight:700">${esc(TM(id).name)}</span>${res ? `<span class="pill ${res.us > res.them ? 'w' : 'l'}">${res.us}–${res.them}</span>` : '<span class="pill g">NEXT</span>'}</div>`;
+    return `<div class="round"><span class="rn">${rn}</span>${crest(id, 'sm')}<span class="sp small" style="font-weight:700">${esc(TM(id).name)}</span>${res ? `<span class="pill ${res.us > res.them ? 'w' : 'l'}">${resultText(res.us, res.them)}</span>` : '<span class="pill g">NEXT</span>'}</div>`;
   }).join('')}</div>`;
   return `<div class="wrap"><div class="top"><button class="back" data-a="home">&#8249;</button>${crest('us', 'big')}<div class="sp"><div class="hl" style="font-size:20px">${esc(S.club.name)}</div>
-  <div class="muted small">Founded ${new Date(S.created).toLocaleDateString()} · ${tot} played · ${w} won${S.rules && changedCount('v', RULES) ? ` · <span data-a="page" data-p="crules" style="text-decoration:underline">custom rules</span>` : ''}</div><div>${won.length ? won.map((c) => `<span title="Cup ${c.no}">🏆</span>`).join('') : '<span class="muted small">No trophies yet</span>'}</div></div></div>
+  <div class="muted small">Founded ${new Date(S.created).toLocaleDateString()} · ${tot} played · ${w} won${S.rules && changedCount('v', RULES) ? ` · <span data-a="page" data-p="crules" style="text-decoration:underline">custom rules</span>` : ''}${S.skill ? ` · <span data-a="page" data-p="crules" style="text-decoration:underline">🎯 Skill, first to ${S.skill.target}</span>` : ''}</div><div>${won.length ? won.map((c) => `<span title="Cup ${c.no}">🏆</span>`).join('') : '<span class="muted small">No trophies yet</span>'}</div></div></div>
   ${next}${cup.status === 'live' ? path : ''}
   <div class="tabs">${[
     ['story', '📖', 'Story'],
@@ -97,10 +101,10 @@ TABS.story = () => {
       const f = c.final,
         aw = awardsWon(c);
       if (c.status === 'won')
-        end = `<div class="ev end"><div style="font-size:26px">🏆</div><div class="hl">Cup ${c.no} champions!</div><div class="small" style="margin-top:4px">Beat ${esc(nameOf(f.l))} ${f.sw}–${f.sl} in the Final${c.top ? ` · top scorer ${esc(S.club.players[c.top.p].name)} (${c.top.n})` : ''}</div>${aw.length ? `<div class="small" style="margin-top:4px"><b>${aw.map(esc).join(' · ')}</b></div>` : ''}</div>`;
+        end = `<div class="ev end"><div style="font-size:26px">🏆</div><div class="hl">Cup ${c.no} champions!</div><div class="small" style="margin-top:4px">Beat ${esc(nameOf(f.l))} ${resultText(f.sw, f.sl)} in the Final${c.top ? ` · top scorer ${esc(S.club.players[c.top.p].name)} (${c.top.n})` : ''}</div>${aw.length ? `<div class="small" style="margin-top:4px"><b>${aw.map(esc).join(' · ')}</b></div>` : ''}</div>`;
       else {
         const lr = c.res[c.res.length - 1];
-        end = `<div class="ev end out"><div class="hl">Cup ${c.no}: out in the ${ROUNDS[lr.round]}</div><div class="small" style="margin-top:4px">Lost ${lr.us}–${lr.them} to ${esc(TM(lr.opp).name)} · ${esc(nameOf(f.w))} went on to win the cup</div>${aw.length ? `<div class="small" style="margin-top:4px"><b>${aw.map(esc).join(' · ')}</b></div>` : ''}</div>`;
+        end = `<div class="ev end out"><div class="hl">Cup ${c.no}: out in the ${ROUNDS[lr.round]}</div><div class="small" style="margin-top:4px">Lost ${resultText(lr.us, lr.them)} to ${esc(TM(lr.opp).name)} · ${esc(nameOf(f.w))} went on to win the cup</div>${aw.length ? `<div class="small" style="margin-top:4px"><b>${aw.map(esc).join(' · ')}</b></div>` : ''}</div>`;
       }
     }
     const ent = [];
@@ -141,7 +145,7 @@ TABS.cups = () => {
         .map((c) => {
           const f = c.final;
           const nm = (id) => `<span style="${id === 'us' ? 'font-weight:900' : ''}">${esc(nameOf(id))}</span>`;
-          return `<tr><td><b>${c.no}</b></td><td style="text-align:left">${nm(f.w)}</td><td style="text-align:left" class="muted">${nm(f.l)}</td><td>${f.sw}–${f.sl}</td></tr>`;
+          return `<tr><td><b>${c.no}</b></td><td style="text-align:left">${nm(f.w)}</td><td style="text-align:left" class="muted">${nm(f.l)}</td><td>${resultText(f.sw, f.sl)}</td></tr>`;
         })
         .join('')}</table></div>`
     : '';
@@ -161,19 +165,19 @@ TABS.cups = () => {
         const A = c.awards || {};
         const awards = c.final
           ? `<h4>Cup awards</h4><div class="aw">
-      <div class="awt ${c.final.w === 'us' ? 'us' : ''}"><div class="k">🏆 Winner</div><div class="v">${esc(nameOf(c.final.w))}</div><div class="t">beat ${esc(nameOf(c.final.l))} ${c.final.sw}–${c.final.sl}</div></div>
+      <div class="awt ${c.final.w === 'us' ? 'us' : ''}"><div class="k">🏆 Winner</div><div class="v">${esc(nameOf(c.final.w))}</div><div class="t">beat ${esc(nameOf(c.final.l))} ${resultText(c.final.sw, c.final.sl)}</div></div>
       <div class="awt ${c.final.l === 'us' ? 'us' : ''}"><div class="k">🥈 Runner-up</div><div class="v">${esc(nameOf(c.final.l))}</div><div class="t">lost the Final</div></div>
       ${awardTile('boot', A.boot, '👟 Golden Boot · most goals', 'goal')}${awardTile('glove', A.glove, '🧤 Golden Glove · most saves', 'save')}${awardTile('wall', A.wall, '🛡️ Iron Wall · most blocks', 'block')}</div>`
           : '';
         const rows = c.res
           .map((r) => {
             const m = S.matches[r.mid - 1];
-            return `<div class="round" data-a="match" data-m="${m.id}" style="flex-wrap:wrap"><span class="rn">${ROUNDS[r.round]}</span>${crest(r.opp, 'sm')}<span class="sp small"><b>${esc(TM(r.opp).name)}</b></span><span class="pill ${r.us > r.them ? 'w' : 'l'}">${r.us}–${r.them}</span><div class="small" style="width:100%;color:var(--mut)">${goalLine(m)}</div></div>`;
+            return `<div class="round" data-a="match" data-m="${m.id}" style="flex-wrap:wrap"><span class="rn">${ROUNDS[r.round]}</span>${crest(r.opp, 'sm')}<span class="sp small"><b>${esc(TM(r.opp).name)}</b></span><span class="pill ${r.us > r.them ? 'w' : 'l'}">${resultText(r.us, r.them)}</span><div class="small" style="width:100%;color:var(--mut)">${goalLine(m)}</div></div>`;
           })
           .join('');
         const ours = c.final
           ? `<h4>Your cup</h4><div class="grid">
-      <div class="stat"><b>${c.gf != null ? c.gf + '–' + c.ga : '–'}</b><span>Goals</span></div>
+      <div class="stat"><b>${c.gf != null ? c.gf + '–' + c.ga : '–'}</b><span>${S.skill ? 'Points' : 'Goals'}</span></div>
       <div class="stat"><b class="nm">${c.top ? esc(P[c.top.p].name) : '–'}</b><span>Top scorer${c.top ? ' · ' + c.top.n : ''}</span></div>
       <div class="stat"><b class="nm">${c.topSv ? esc(P[c.topSv.p].name) : '–'}</b><span>Most saves${c.topSv ? ' · ' + c.topSv.n : ''}</span></div></div>`
           : '';
@@ -191,7 +195,7 @@ TABS.rivals = () => {
     .filter(([, t]) => t.p > 0)
     .sort((a, b) => b[1].p - a[1].p || b[1].elim - a[1].elim);
   const tbl = met.length
-    ? `<div class="card"><h3>Head to head</h3><table><tr><th>Club</th><th>Met</th><th>Won</th><th>Lost</th><th>Goals</th><th>🏆</th></tr>${met
+    ? `<div class="card"><h3>Head to head</h3><table><tr><th>Club</th><th>Met</th><th>Won</th><th>Lost</th><th>${S.skill ? 'Points' : 'Goals'}</th><th>🏆</th></tr>${met
         .map(([id, t]) => {
           const o = TM(id);
           return `<tr data-a="rival" data-r="${id}"><td><div class="row" style="gap:8px">${crestT(o, 'sm')}<span class="small"><b>${esc(o.name)}</b>${badge(id)}</span></div></td><td>${t.p}</td><td>${t.l}</td><td>${t.w}</td><td>${t.ga}–${t.gf}</td><td>${t.cups || ''}</td></tr>`;
@@ -221,6 +225,27 @@ TABS.rivals = () => {
     <div class="muted small" style="margin-top:8px">★ rating = how well the club plays. Higher-rated clubs usually go further in the cup.</div></div>`;
   return nem + tbl + all;
 };
+// skill careers: points per player, the best goal and the tricks that brought points
+function skillRecords() {
+  const P = S.club.players,
+    ours = S.matches.flatMap((m) => m.goals.filter((g) => g.t === 0 && !g.og).map((g) => ({ ...g, m }))),
+    best = bestGoal(ours),
+    tricks = {};
+  for (const g of ours) for (const f of g.feats) tricks[f] = (tricks[f] || 0) + 1;
+  const row = (name, text) => `<div class="round"><span class="rn">${name}</span><span class="sp">${text}</span></div>`;
+  const list = Object.entries(tricks).sort((a, b) => b[1] - a[1]);
+  return `<div class="card" id="skillrec"><h3>🎯 Skill</h3><div class="small">
+   ${best ? row('Best goal', `<b>${esc(P[best.p].name)}: ${plural(best.pts, 'point')}</b> vs ${esc(TM(best.m.opp).name)} <span class="muted">(Cup ${best.m.cup})</span>${featNames(best) ? `<div class="muted">${featNames(best)}</div>` : ''}`) : ''}
+   ${row(
+     'Points',
+     P.map((p, i) => {
+       const g = ours.filter((x) => x.p === i),
+         n = g.reduce((a, x) => a + x.pts, 0);
+       return `${esc(p.name)} <b>${n}</b>${g.length ? ` <span class="muted">(${(n / g.length).toFixed(1)} a goal)</span>` : ''}`;
+     }).join('<br>'),
+   )}
+   ${row('Tricks', list.map(([f, n]) => `${featNames({ feats: [f] })} <b>${n}</b>`).join('<br>') || '<span class="muted">none yet</span>')}</div></div>`;
+}
 TABS.records = () => {
   const P = S.club.players,
     ms = S.matches;
@@ -265,13 +290,13 @@ TABS.records = () => {
    <div class="stat"><b>${S.cups.filter((c) => c.status === 'won').length}</b><span>Cups won</span></div>
    <div class="stat"><b>${finals}</b><span>Finals</span></div>
    <div class="stat"><b>${ms.filter((m) => m.us > m.them).length}–${ms.filter((m) => m.us < m.them).length}</b><span>Won–Lost</span></div>
-   <div class="stat"><b>${ms.reduce((a, m) => a + m.us, 0)}–${ms.reduce((a, m) => a + m.them, 0)}</b><span>Goals</span></div>
+   <div class="stat"><b>${ms.reduce((a, m) => a + m.us, 0)}–${ms.reduce((a, m) => a + m.them, 0)}</b><span>${S.skill ? 'Points' : 'Goals'}</span></div>
    <div class="stat"><b>${best}</b><span>Best run</span></div>
-   <div class="stat"><b>${ms.filter((m) => m.them === 0).length}</b><span>Clean sheets</span></div></div>
+   <div class="stat"><b>${ms.filter((m) => m.them <= 0).length}</b><span>Clean sheets</span></div></div>
    <div class="muted small" style="margin-top:8px">Current winning run: ${plural(cur, 'game')}</div></div>
   <div class="card"><h3>Records</h3><div class="small">
-   ${bw ? `<div class="round"><span class="rn">Biggest win</span><span class="sp">${bw.us}–${bw.them} vs ${esc(TM(bw.opp).name)} <span class="muted">(Cup ${bw.cup})</span></span></div>` : ''}
-   ${bl ? `<div class="round"><span class="rn">Worst defeat</span><span class="sp">${bl.us}–${bl.them} vs ${esc(TM(bl.opp).name)} <span class="muted">(Cup ${bl.cup})</span></span></div>` : ''}
+   ${bw ? `<div class="round"><span class="rn">Biggest win</span><span class="sp">${resultText(bw.us, bw.them)} vs ${esc(TM(bw.opp).name)} <span class="muted">(Cup ${bw.cup})</span></span></div>` : ''}
+   ${bl ? `<div class="round"><span class="rn">Worst defeat</span><span class="sp">${resultText(bl.us, bl.them)} vs ${esc(TM(bl.opp).name)} <span class="muted">(Cup ${bl.cup})</span></span></div>` : ''}
    ${bestCup ? `<div class="round"><span class="rn">Best cup</span><span class="sp">${esc(P[bestCup.p].name)}: ${plural(bestCup.g, 'goal')} in Cup ${bestCup.c}</span></div>` : ''}
    <div class="round"><span class="rn">Hat-tricks</span><span class="sp">${
      P.filter((p) => p.hats)
@@ -293,6 +318,7 @@ TABS.records = () => {
        .map((p) => `${esc(p.name)} ${p.ogs}`)
        .join(', ') || '<span class="muted">none</span>'
    }</span></div></div></div>
+  ${S.skill ? skillRecords() : ''}
   ${
     opp.length
       ? `<div class="card"><h3>Most feared opponents</h3><table><tr><th>Player</th><th>Goals vs you</th></tr>${opp

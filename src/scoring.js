@@ -64,4 +64,14 @@ export function rateGoal(w, k, team, afterSave) {
 // what a goal earned on top of its 1 point, or nothing
 export const bonusText = (pts) => (pts > 1 ? `+${pts - 1}` : '');
 export const scoreText = (n) => String(n).replace('-', '−');
+export const resultText = (us, them) => `${scoreText(us)}–${scoreText(them)}`;
+// the score after the first `n` goals; in classic matches goals have no `pts` and count 1
+export function scoreAfter(goals, n = goals.length) {
+  const s = [0, 0];
+  for (const g of goals.slice(0, n)) s[scorer(g)] += g.pts || 1;
+  return s;
+}
+// the team whose score changes: in skill matches an own goal costs the team that scored it
+export const scorer = (g) => (g.pts < 0 ? 1 - g.t : g.t);
+export const featNames = (g) => (g.feats || []).map((f) => FEATS[f].label.toLowerCase()).join(', ');
 export const featText = ({ f }) => FEATS[f].label + (FEATS[f].pts ? ` +${FEATS[f].pts}` : '');

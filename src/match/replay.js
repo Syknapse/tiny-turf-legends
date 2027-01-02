@@ -147,7 +147,7 @@ function rpBar(mode) {
   }
   RPB.style.display = 'flex';
   const R = M && M.rp,
-    canSave = M && M.mode === 'career' && R && !R.view;
+    canSave = M && M.mode === 'career' && R && !R.view && M.goals[R.gi].t === 0;
   const B = (r, t, c) => `<button class="btn ${c || ''}" data-r="${r}">${t}</button>`;
   const save = canSave ? (R.saved ? B('x', '✓ Saved', 'ghost') : B('save', '💾 Save', 'gold')) : '';
   RPB.innerHTML =

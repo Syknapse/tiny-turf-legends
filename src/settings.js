@@ -1,6 +1,7 @@
 /* Reads and writes the values described in rules.js.
    cs(key) = comfort setting, cr(key) = rule of the open career.
-   Scopes used by the screens: c comfort, q quick match, d draft of a new career, v view only, k skill matches. */
+   Scopes used by the screens: c comfort, q quick match, d draft of a new career, v view only, k skill matches;
+   dk and vk are the skill match choices of the draft and of the open career. */
 import { QKEY, lsSet, S, Q, SET, saveSet } from './store.js';
 import { COMFORT, RULES, SKILL_RULES, CDEF, RDEF, KDEF } from './rules.js';
 
@@ -21,12 +22,17 @@ function sStore(sc) {
         ? (Q.skillRules = Q.skillRules || {})
         : sc === 'd'
           ? (draft.rules = draft.rules || {})
-          : sc === 'v'
-            ? (S && S.rules) || {}
-            : {};
+          : sc === 'dk'
+            ? draft.skillRules
+            : sc === 'vk'
+              ? S.skill
+              : sc === 'v'
+                ? (S && S.rules) || {}
+                : {};
 }
+const isSkillScope = (sc) => sc === 'k' || sc === 'dk' || sc === 'vk';
 export function sDefs(sc) {
-  return sc === 'c' ? CDEF : sc === 'k' ? KDEF : RDEF;
+  return sc === 'c' ? CDEF : isSkillScope(sc) ? KDEF : RDEF;
 }
 export function sGet(sc, k) {
   const v = sStore(sc)[k];
@@ -37,7 +43,7 @@ function sPersist(sc) {
   else if (sc === 'q' || sc === 'k') lsSet(QKEY, Q);
 }
 export function sSet(sc, k, v) {
-  if (sc === 'v') return;
+  if (sc === 'v' || sc === 'vk') return;
   const st = sStore(sc);
   if (v === sDefs(sc)[k]) delete st[k];
   else st[k] = v;
@@ -62,6 +68,6 @@ export function setDraft(d) {
   draft = d;
 }
 export function findItem(sc, k) {
-  for (const sec of sc === 'c' ? COMFORT : sc === 'k' ? SKILL_RULES : RULES)
+  for (const sec of sc === 'c' ? COMFORT : isSkillScope(sc) ? SKILL_RULES : RULES)
     for (const it of sec.items) if (it.k === k) return it;
 }

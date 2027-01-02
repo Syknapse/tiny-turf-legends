@@ -1,4 +1,5 @@
 /* The career: cup draws, results, player and club records, awards, nemesis. */
+import { featNames, resultText, scoreAfter } from './scoring.js';
 import { ROUNDS, TEAMS, TM } from './clubs.js';
 import { aimOf, powerOf, keepOf } from './skills.js';
 import { rnd, ri, shuffle, ordinal, plural } from './util.js';
@@ -28,8 +29,13 @@ export function tie(a, b) {
   const x = S ? cr('upset') : 1.6,
     A = Math.pow(TM(a).str + 0.6, x),
     B = Math.pow(TM(b).str + 0.6, x);
-  const l = Math.random() < 0.5 ? ri(0, 2) : ri(0, 1);
-  return Math.random() < A / (A + B) ? { w: a, l: b, sw: 3, sl: l } : { w: b, l: a, sw: 3, sl: l };
+  let sw = 3,
+    sl;
+  if (S && S.skill) {
+    sw = S.skill.target + rnd([0, 0, 0, 1, 1, 2]); // the winning goal often brings more points than needed
+    sl = ri(0, S.skill.target - 1);
+  } else sl = Math.random() < 0.5 ? ri(0, 2) : ri(0, 1);
+  return Math.random() < A / (A + B) ? { w: a, l: b, sw, sl } : { w: b, l: a, sw, sl };
 }
 export function blockWinner(slots, start, len) {
   if (len === 1) return { w: slots[start], via: null };
@@ -101,6 +107,10 @@ export function oppSkill(id, round, cupNo) {
     Math.min(0.9, 0.08 + (t.str - 1) * 0.13 + round * cr('grow') + (cupNo - 1) * cr('cupGrow') + cr('diff')),
   );
 }
+const WONDER = 4; // a goal worth this many points in a skill career makes the news
+// our most valuable goal, in skill careers
+export const bestGoal = (goals) =>
+  goals.filter((g) => g.t === 0 && !g.og && g.pts).sort((a, b) => b.pts - a.pts)[0] || null;
 function matchHeadline(m) {
   const club = S.club.name,
     opp = TM(m.opp).name,
@@ -116,16 +126,20 @@ function matchHeadline(m) {
       hero = S.club.players[p];
     }
   const hn = hero ? hero.name : null;
+  const wonder = bestGoal(m.goals);
   if (won) {
     if (m.round === 4)
       return hc >= 3
         ? `${hn} hat-trick wins the Cup for ${club}!`
         : hc >= 2
           ? `${hn} brace crowns ${club} champions!`
-          : `CHAMPIONS! ${club} beat ${opp} ${m.us}–${m.them} in the Final`;
+          : `CHAMPIONS! ${club} beat ${opp} ${resultText(m.us, m.them)} in the Final`;
+    if (wonder && wonder.pts >= WONDER)
+      return `${S.club.players[wonder.p].name}'s ${wonder.pts}-point wonder goal sinks ${opp}`;
     if (hc >= 3) return `${hn} hat-trick sinks ${opp}`;
-    if (m.them === 0) return `${club} cruise past ${opp} ${m.us}–0`;
-    if (m.them === 2) return hn ? `${hn} decides thriller against ${opp}` : `${club} edge ${opp} in a thriller`;
+    if (m.them <= 0) return `${club} cruise past ${opp} ${resultText(m.us, m.them)}`;
+    if (S.skill ? m.them >= S.skill.target - 2 : m.them === 2)
+      return hn ? `${hn} decides thriller against ${opp}` : `${club} edge ${opp} in a thriller`;
     return hc >= 2
       ? `${hn} double sends ${club} through to the ${ROUNDS[m.round + 1]}`
       : `${club} beat ${opp} to reach the ${ROUNDS[m.round + 1]}`;
@@ -141,7 +155,7 @@ function matchHeadline(m) {
       }
     if (m.round === 4)
       return thc >= 2 ? `${th} double denies ${club} in the Final` : `So close: ${club} lose the Final to ${opp}`;
-    if (m.us === 0) return `${opp} crush ${club} in the ${rn}`;
+    if (m.us <= 0) return `${opp} crush ${club} in the ${rn}`;
     if (thc >= 2) return `${th} double knocks ${club} out in the ${rn}`;
     return `Heartbreak: ${opp} end ${club}'s run in the ${rn}`;
   }
@@ -170,10 +184,7 @@ export function recordMatch(res) {
   S.matches.push(m);
   m.goals.forEach((g, gi) => {
     if (g.rep) {
-      let a = 0,
-        b = 0;
-      for (let i = 0; i <= gi; i++) m.goals[i].t === 0 ? a++ : b++;
-      const e = ev(`${P[g.p].name} vs ${TM(opp).name} (${a}–${b})`, 'rep');
+      const e = ev(`${P[g.p].name} vs ${TM(opp).name} (${resultText(...scoreAfter(m.goals, gi + 1))})`, 'rep');
       e.m = m.id;
       e.g = gi;
     }
@@ -196,6 +207,9 @@ export function recordMatch(res) {
     }
     if (g.t === 1 && g.og) P[g.p].ogs++;
   }
+  for (const g of m.goals)
+    if (g.t === 0 && !g.og && g.pts >= WONDER)
+      ev(`🌟 ${P[g.p].name} scores a ${g.pts}-point goal against ${TM(opp).name}: ${featNames(g)}`, 'gold');
   const cnt = {};
   for (const g of m.goals) if (g.t === 0 && !g.og) cnt[g.p] = (cnt[g.p] || 0) + 1;
   P.forEach((p, i) => {
@@ -328,6 +342,8 @@ function finishCup(cup) {
     glove: { team: rnd(deep), p: back(), n: ri(4, 8) },
     wall: { team: rnd(deep), p: ri(0, 3), n: ri(3, 6) },
   };
+  // skill matches last longer or shorter depending on the points to win; the other clubs' numbers follow
+  if (S.skill) for (const r of Object.values(rival)) r.n = Math.max(2, Math.round((r.n * S.skill.target) / 6));
   const ours = { boot: cup.top, glove: cup.topSv, wall: cup.topBl },
     label = { boot: '👟 Golden Boot', glove: '🧤 Golden Glove', wall: '🛡️ Iron Wall' };
   cup.awards = {};

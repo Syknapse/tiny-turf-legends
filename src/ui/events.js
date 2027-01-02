@@ -17,7 +17,7 @@ import {
 } from '../store.js';
 import { $, esc, toast, plural } from '../util.js';
 import { COMFORT, RULES, ruleSet } from '../rules.js';
-import { sDefs, sSet, fmtV, draft, setDraft, findItem } from '../settings.js';
+import { sDefs, sGet, sSet, fmtV, draft, setDraft, findItem } from '../settings.js';
 import { startCup, curCup, ev } from '../career.js';
 import { backupData, markBackup, shareBackup } from '../backup.js';
 import { app, ui, go, render, modal, ask } from './core.js';
@@ -38,6 +38,7 @@ app.addEventListener('change', (e) => {
   if (!r) return;
   const sc = r.dataset.sc,
     it = findItem(sc, r.dataset.rng);
+  if (ui.scr === 'newcareer') readDraft();
   const d = it.step < 1 ? (String(it.step).split('.')[1] || '').length : 0;
   sSet(sc, it.k, +(+r.value).toFixed(d));
   render();
@@ -113,6 +114,7 @@ app.addEventListener('click', (e) => {
       const NS = migrate({
         v: VERSION,
         rules: ruleSet(draft.rules),
+        ...(draft.mode === 'skill' && { skill: { target: sGet('dk', 'target'), plays: sGet('dk', 'plays') } }),
         created: Date.now(),
         club: { name, short, color: draft.color, players: draft.pl.map((p) => ({ name: p.name, num: p.num })) },
         cups: [],
@@ -140,10 +142,12 @@ app.addEventListener('click', (e) => {
       go('page', { p: el.dataset.p });
       break;
     case 'sv':
+      if (ui.scr === 'newcareer') readDraft();
       sSet(el.dataset.sc, el.dataset.k, JSON.parse(el.dataset.v));
       render();
       break;
     case 'sr': {
+      if (ui.scr === 'newcareer') readDraft();
       const sc = el.dataset.sc;
       sSet(sc, el.dataset.k, sDefs(sc)[el.dataset.k]);
       render();
@@ -194,6 +198,11 @@ app.addEventListener('click', (e) => {
     case 'qmode':
       Q.mode = el.dataset.m;
       lsSet(QKEY, Q);
+      render();
+      break;
+    case 'dmode':
+      readDraft();
+      draft.mode = el.dataset.m;
       render();
       break;
     case 'qplay':

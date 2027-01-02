@@ -1,4 +1,5 @@
 /* The screen after a match. */
+import { resultText, scoreText } from '../scoring.js';
 import { ROUNDS, TM } from '../clubs.js';
 import { esc, ordinal } from '../util.js';
 import { S } from '../store.js';
@@ -19,7 +20,7 @@ SCREENS.post = () => {
     cup = curCup();
   return `<div class="wrap" style="padding-top:30px"><div class="center onm" style="font-weight:800">CUP ${m.cup} · ${ROUNDS[m.round].toUpperCase()}</div>
   <div class="center" style="font-size:32px;font-weight:900;color:${w ? 'var(--acc)' : '#fff'};margin:6px 0">${w ? (m.round === 4 ? '🏆 CHAMPIONS!' : 'VICTORY') : 'DEFEAT'}</div>
-  <div class="row" style="justify-content:center;margin:12px 0;color:#fff">${crest('us', 'big')}<span class="big">${m.us} – ${m.them}</span>${crestT(o, 'big')}</div>
+  <div class="row" style="justify-content:center;margin:12px 0;color:#fff">${crest('us', 'big')}<span class="big">${scoreText(m.us)} – ${scoreText(m.them)}</span>${crestT(o, 'big')}</div>
   <div class="card"><div class="hl">${esc(m.headline)}</div><div style="margin-top:10px">${goalTable(m)}</div>${defLine(m)}</div>
   ${notes.map((n) => `<div class="card" style="background:#fff6d8"><b>${esc(n)}</b></div>`).join('')}
   ${
@@ -28,7 +29,7 @@ SCREENS.post = () => {
       : (() => {
           const n = TM(cup.opps[cup.round]),
             v = cup.via[cup.round];
-          return `<div class="card"><h4 style="margin-top:0">Next: ${ROUNDS[cup.round]}</h4><div class="row" style="margin-top:6px">${crestT(n)}<div class="sp"><b>${esc(n.name)}</b>${badge(n.id)}${v ? `<div class="muted small">beat ${esc(TM(v.beat).name)} ${v.sw}–${v.sl} to get here</div>` : ''}</div></div></div>`;
+          return `<div class="card"><h4 style="margin-top:0">Next: ${ROUNDS[cup.round]}</h4><div class="row" style="margin-top:6px">${crestT(n)}<div class="sp"><b>${esc(n.name)}</b>${badge(n.id)}${v ? `<div class="muted small">beat ${esc(TM(v.beat).name)} ${resultText(v.sw, v.sl)} to get here</div>` : ''}</div></div></div>`;
         })()
   }
   ${ended && needBackup() ? `<button class="btn gold" data-a="share">☁️ Back up your progress</button>` : ''}
