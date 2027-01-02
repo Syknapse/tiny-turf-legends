@@ -13,4 +13,5 @@ Play: https://syknapse.github.io/tiny-turf-legends/
 - [CLAUDE.md](CLAUDE.md): the code, the tests and how to release a new version
 - [How we work](docs/how-we-work.md): how changes are made, simulated and checked
 - [Decisions](docs/decisions.md): why the rules and numbers are what they are
+- [Ideas](docs/ideas.md): new ways to play that we're exploring
 - [The story and what we learned](https://github.com/Syknapse/maestra/tree/main/gaming/tiny-turf-legends): how the project started, the physics, and how the opponent thinks (private, only Syk can open it)

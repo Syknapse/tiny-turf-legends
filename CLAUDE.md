@@ -5,7 +5,8 @@ no build step, no runtime dependencies. GitHub Pages serves the root of `main`, 
 
 **Before changing anything, read [docs/how-we-work.md](docs/how-we-work.md)**: how a change is measured, checked and
 released, and the tools for it. [docs/decisions.md](docs/decisions.md) says why the rules and numbers are what they are:
-read it before changing one, and update it when a decision is made.
+read it before changing one, and update it when a decision is made. [docs/ideas.md](docs/ideas.md) holds game modes
+being explored: nothing in it is to be built until Syk says so.
 
 ## Rules that protect players
 
