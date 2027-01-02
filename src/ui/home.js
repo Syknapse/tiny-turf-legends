@@ -18,7 +18,7 @@ SCREENS.home = () => {
      ({
        k,
        c,
-     }) => `<div class="card"><div class="row">${crestT({ short: c.club.short, color: c.club.color }, 'big')}<div class="sp"><div class="hl">${esc(c.club.name)}</div><div class="muted">${c.cups.filter((x) => x.status === 'won').length} 🏆 · ${plural(c.matches.length, 'match', 'matches')} · Cup ${c.cups.length}${c.skill ? ' · 🎯 Skill' : ''}</div></div></div>
+     }) => `<div class="card"><div class="row">${crestT({ short: c.club.short, color: c.club.color }, 'big')}<div class="sp"><div class="hl">${esc(c.club.name)}</div>${c.skill ? `<div><span class="pill skill">🎯 SKILL · first to ${c.skill.target}</span></div>` : ''}<div class="muted">${c.cups.filter((x) => x.status === 'won').length} 🏆 · ${plural(c.matches.length, 'match', 'matches')} · Cup ${c.cups.length}</div></div></div>
  <button class="btn pri" data-a="open" data-k="${esc(k)}">Continue career ▶</button></div>`,
    )
    .join('')}

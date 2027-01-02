@@ -164,8 +164,20 @@ test('a skill career: choices at founding, points, a saved goal, and the whole c
   while (await page.locator('[data-a=play]').count()) await autoMatch(page);
   await visitTabs(page);
   await page.waitForSelector('#skillrec');
+  await page.waitForSelector('#tricks');
   await act(page, 'tab', '[data-t=squad]');
   await act(page, 'player', '[data-p="3"]');
+  await page.click('.modal [data-a=close]');
+  await act(page, 'tab', '[data-t=story]');
+  await page.locator('[data-a=match]').first().click();
+  assert.equal(
+    await page.locator('.modal .flow circle').count(),
+    (await page.evaluate(() => window.FC.S.matches.at(-1))).goals.length,
+  );
+  const total = await page.$$eval('.modal #box td:nth-child(2)', (x) =>
+    x.reduce((n, td) => n + +td.textContent.replace('−', '-'), 0),
+  );
+  assert.equal(total, await page.evaluate(() => window.FC.S.matches.at(-1).us), 'the box score adds up');
   await page.click('.modal [data-a=close]');
   await act(page, 'page', '[data-p=crules]');
   assert.ok(await page.$$eval('.seg button, .rng input', (x) => x.every((b) => b.disabled)));
@@ -173,6 +185,7 @@ test('a skill career: choices at founding, points, a saved goal, and the whole c
   assert.ok(!/undefined|NaN/.test(html));
   await page.reload();
   assert.equal(await page.evaluate(() => window.FC.S.skill.target), 6);
+  assert.match(await page.textContent('.pill.skill'), /SKILL · first to 6/);
   assert.deepEqual(page.errors, []);
 });
 

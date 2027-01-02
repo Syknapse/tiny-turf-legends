@@ -2,8 +2,9 @@
    S is the open career, Q the quick-match record, SET the settings. Other modules may change what is inside them,
    but only this one replaces them. */
 import { ruleSet } from './rules.js';
+import { bootsToPoints } from './skill-stats.js';
 
-export const VERSION = 4;
+export const VERSION = 5;
 
 // storage keys keep their original names so existing saves carry over
 const KEY = 'flickcup_career_v1',
@@ -148,6 +149,8 @@ export function migrate(c) {
   }
   if (c.nem === undefined) c.nem = null;
   if (!c.rules) c.rules = ruleSet();
+  // 5.0 counted goals for the awards of skill careers; 5 is the first format that counts points
+  if (c.skill && !(c.v >= 5)) bootsToPoints(c);
   c.v = VERSION;
   return c;
 }

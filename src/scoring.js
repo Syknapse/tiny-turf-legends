@@ -64,7 +64,8 @@ export function rateGoal(w, k, team, afterSave) {
 // what a goal earned on top of its 1 point, or nothing
 export const bonusText = (pts) => (pts > 1 ? `+${pts - 1}` : '');
 export const scoreText = (n) => String(n).replace('-', '−');
-export const resultText = (us, them) => `${scoreText(us)}–${scoreText(them)}`;
+// wider around a negative score, where the dash and the minus sign would run together
+export const resultText = (us, them) => [us, them].map(scoreText).join(us < 0 || them < 0 ? ' – ' : '–');
 // the score after the first `n` goals; in classic matches goals have no `pts` and count 1
 export function scoreAfter(goals, n = goals.length) {
   const s = [0, 0];

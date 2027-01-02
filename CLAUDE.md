@@ -30,8 +30,11 @@ no build step, no runtime dependencies. GitHub Pages serves the root of `main`, 
 
 - Skill matches: `scoring.js` holds the points, `SKILL_RULES` in `rules.js` the target and plays per turn. A goal is
   rated from the contact log that `physics.js` keeps (`startLog`), which only watches and must never change the movement.
-- A skill career has `S.skill` (target and plays, fixed at founding). Its scores are points; goals still count as goals
-  for levels and awards. Classic goals have no `pts`.
+- A skill career has `S.skill` (target and plays, fixed at founding). Its scores are points, and so are its awards,
+  records and stories; only Aim still grows with goals. Classic goals have no `pts`.
+- Skill statistics are worked out from `S.matches` in `skill-stats.js` and never stored, so new ones also cover old
+  matches. `skill-story.js` writes the headlines and story entries, `ui/skill-screens.js` draws the screens. Classic
+  careers keep their own screens in `ui/hub.js` and `ui/profiles.js`.
 - No circular imports. They caused a blank screen at startup once.
 - A module's exported variables can only be replaced by that module, so others call a function (`setM`, `useCareer`...).
 - `updates.js` must not import anything from the game: it is what replaces a version that fails to start.

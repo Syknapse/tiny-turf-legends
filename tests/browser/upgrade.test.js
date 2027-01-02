@@ -7,7 +7,7 @@ const careersIn = (saves) =>
   JSON.parse(saves.flickcup_index_v1).list.map((key) => ({ key, data: JSON.parse(saves[key]) }));
 
 test('upgrades from old versions', { concurrency: true }, async (t) => {
-  const versions = ['v3', 'v4_0', 'v4_4'].map((version) =>
+  const versions = ['v3', 'v4_0', 'v4_4', 'v5_0'].map((version) =>
     t.test(version, async () => {
       const saves = fixture(version);
       const careers = careersIn(saves);
@@ -34,8 +34,8 @@ test('upgrades from old versions', { concurrency: true }, async (t) => {
       await visitTabs(page);
       await page.reload();
       assert.equal(await page.evaluate(() => window.FC.S.matches.length), careers[0].data.matches.length + 1);
-      const settings = await page.evaluate(() => JSON.parse(localStorage.flickcup_settings_v1));
-      assert.equal(settings.c.sound, false, 'the old sound switch is carried over');
+      const settings = await page.evaluate(() => JSON.parse(localStorage.flickcup_settings_v1 || '{}'));
+      if (version !== 'v5_0') assert.equal(settings.c.sound, false, 'the old sound switch is carried over');
       assert.deepEqual(page.errors, []);
     }),
   );

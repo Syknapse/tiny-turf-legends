@@ -147,5 +147,8 @@ test('thirty cups in a skill career: point scores, awards, and own goals that co
   const wins = S.matches.filter((m) => m.us > m.them).length;
   assert.equal(S.club.players[1].goals, wins, 'a goal is still one goal');
   assert.equal(S.club.players[1].ogs, S.matches.length - wins);
-  assert.equal(S.events.filter((e) => e.text.startsWith('🌟')).length, wins * 2);
+  const boots = S.cups.filter((c) => c.awards.boot.team === 'us');
+  assert.ok(boots.length && boots.every((c) => c.awards.boot.n === c.top.n), 'the boot counts points');
+  for (const k of ['trick', 'gem']) assert.ok(S.cups.every((c) => c.awards[k].n >= 1));
+  assert.ok(S.events.some((e) => e.text.startsWith('📖')) && !S.events.some((e) => e.text.includes('Hat-trick')));
 });

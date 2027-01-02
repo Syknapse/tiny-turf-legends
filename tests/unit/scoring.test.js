@@ -128,5 +128,5 @@ test('running score, in classic and skill matches', () => {
   ];
   assert.deepEqual(scoreAfter(skill), [3, 1]);
   assert.deepEqual(scoreAfter(skill, 2), [3, -1]);
-  assert.equal(resultText(7, -1), '7–−1');
+  assert.equal(resultText(7, -1), '7 – −1');
 });

@@ -1,11 +1,23 @@
 /* The career: cup draws, results, player and club records, awards, nemesis. */
-import { featNames, resultText, scoreAfter } from './scoring.js';
+import { resultText, scoreAfter } from './scoring.js';
+import { cupTotals } from './skill-stats.js';
+import { skillEvents, skillHeadline } from './skill-story.js';
 import { ROUNDS, TEAMS, TM } from './clubs.js';
 import { aimOf, powerOf, keepOf } from './skills.js';
 import { rnd, ri, shuffle, ordinal, plural } from './util.js';
 import { S, save } from './store.js';
 import { cr } from './settings.js';
 
+// cup awards; the last two are for skill careers, where the boot goes to the most points
+export const AWARDS = {
+  boot: { name: '👟 Golden Boot', how: 'most goals', unit: 'goal' },
+  glove: { name: '🧤 Golden Glove', how: 'most saves', unit: 'save' },
+  wall: { name: '🛡️ Iron Wall', how: 'most blocks', unit: 'block' },
+  trick: { name: '🪄 Magic Wand', how: 'most tricks', unit: 'trick' },
+  gem: { name: '🌟 Goal of the Cup', how: 'most valuable', unit: 'point' },
+};
+export const awardInfo = (k) =>
+  k === 'boot' && S.skill ? { ...AWARDS.boot, how: 'most points', unit: 'point' } : AWARDS[k];
 export const nameOf = (id) => (id === 'us' ? S.club.name : TM(id).name);
 export function teamState(id) {
   S.teams[id] = S.teams[id] || {
@@ -107,10 +119,6 @@ export function oppSkill(id, round, cupNo) {
     Math.min(0.9, 0.08 + (t.str - 1) * 0.13 + round * cr('grow') + (cupNo - 1) * cr('cupGrow') + cr('diff')),
   );
 }
-const WONDER = 4; // a goal worth this many points in a skill career makes the news
-// our most valuable goal, in skill careers
-export const bestGoal = (goals) =>
-  goals.filter((g) => g.t === 0 && !g.og && g.pts).sort((a, b) => b.pts - a.pts)[0] || null;
 function matchHeadline(m) {
   const club = S.club.name,
     opp = TM(m.opp).name,
@@ -126,7 +134,6 @@ function matchHeadline(m) {
       hero = S.club.players[p];
     }
   const hn = hero ? hero.name : null;
-  const wonder = bestGoal(m.goals);
   if (won) {
     if (m.round === 4)
       return hc >= 3
@@ -134,12 +141,9 @@ function matchHeadline(m) {
         : hc >= 2
           ? `${hn} brace crowns ${club} champions!`
           : `CHAMPIONS! ${club} beat ${opp} ${resultText(m.us, m.them)} in the Final`;
-    if (wonder && wonder.pts >= WONDER)
-      return `${S.club.players[wonder.p].name}'s ${wonder.pts}-point wonder goal sinks ${opp}`;
     if (hc >= 3) return `${hn} hat-trick sinks ${opp}`;
-    if (m.them <= 0) return `${club} cruise past ${opp} ${resultText(m.us, m.them)}`;
-    if (S.skill ? m.them >= S.skill.target - 2 : m.them === 2)
-      return hn ? `${hn} decides thriller against ${opp}` : `${club} edge ${opp} in a thriller`;
+    if (m.them === 0) return `${club} cruise past ${opp} ${m.us}–0`;
+    if (m.them === 2) return hn ? `${hn} decides thriller against ${opp}` : `${club} edge ${opp} in a thriller`;
     return hc >= 2
       ? `${hn} double sends ${club} through to the ${ROUNDS[m.round + 1]}`
       : `${club} beat ${opp} to reach the ${ROUNDS[m.round + 1]}`;
@@ -155,7 +159,7 @@ function matchHeadline(m) {
       }
     if (m.round === 4)
       return thc >= 2 ? `${th} double denies ${club} in the Final` : `So close: ${club} lose the Final to ${opp}`;
-    if (m.us <= 0) return `${opp} crush ${club} in the ${rn}`;
+    if (m.us === 0) return `${opp} crush ${club} in the ${rn}`;
     if (thc >= 2) return `${th} double knocks ${club} out in the ${rn}`;
     return `Heartbreak: ${opp} end ${club}'s run in the ${rn}`;
   }
@@ -180,7 +184,7 @@ export function recordMatch(res) {
     st: res.st,
     date: Date.now(),
   };
-  m.headline = matchHeadline(m);
+  m.headline = S.skill ? skillHeadline(S, m, TM(opp)) : matchHeadline(m);
   S.matches.push(m);
   m.goals.forEach((g, gi) => {
     if (g.rep) {
@@ -207,19 +211,18 @@ export function recordMatch(res) {
     }
     if (g.t === 1 && g.og) P[g.p].ogs++;
   }
-  for (const g of m.goals)
-    if (g.t === 0 && !g.og && g.pts >= WONDER)
-      ev(`🌟 ${P[g.p].name} scores a ${g.pts}-point goal against ${TM(opp).name}: ${featNames(g)}`, 'gold');
+  if (S.skill) for (const [text, type] of skillEvents(S, m, TM(opp))) ev(text, type);
   const cnt = {};
   for (const g of m.goals) if (g.t === 0 && !g.og) cnt[g.p] = (cnt[g.p] || 0) + 1;
   P.forEach((p, i) => {
     const b = before[i];
-    if (b.g === 0 && p.goals > 0) ev(`⚽ ${p.name} (#${p.num}) scores a first ever goal for ${S.club.name}`, 'ms');
-    for (const x of [10, 25, 50, 75, 100])
+    if (!S.skill && b.g === 0 && p.goals > 0)
+      ev(`⚽ ${p.name} (#${p.num}) scores a first ever goal for ${S.club.name}`, 'ms');
+    for (const x of S.skill ? [] : [10, 25, 50, 75, 100])
       if (b.g < x && p.goals >= x) ev(`🎯 ${p.name} reaches ${x} career goals`, 'gold');
     if ((cnt[i] || 0) >= 3) {
       p.hats++;
-      ev(`🎩 Hat-trick! ${p.name} scores ${cnt[i]} against ${TM(opp).name}`, 'gold');
+      if (!S.skill) ev(`🎩 Hat-trick! ${p.name} scores ${cnt[i]} against ${TM(opp).name}`, 'gold');
     }
     for (const x of [10, 25, 50])
       if (b.s < x && p.saves >= x) ev(`🧤 ${p.name} makes a ${ordinal(x)} career save`, 'ms');
@@ -318,7 +321,8 @@ function finishCup(cup) {
     });
     return p < 0 ? null : { p, n };
   };
-  cup.top = best(sum.g);
+  const sk = S.skill && cupTotals(S, cup);
+  cup.top = best(sk ? sk.pts : sum.g);
   cup.topSv = best(sum.sv);
   cup.topBl = best(sum.bl);
   cup.gf = gf;
@@ -342,21 +346,28 @@ function finishCup(cup) {
     glove: { team: rnd(deep), p: back(), n: ri(4, 8) },
     wall: { team: rnd(deep), p: ri(0, 3), n: ri(3, 6) },
   };
-  // skill matches last longer or shorter depending on the points to win; the other clubs' numbers follow
-  if (S.skill) for (const r of Object.values(rival)) r.n = Math.max(2, Math.round((r.n * S.skill.target) / 6));
-  const ours = { boot: cup.top, glove: cup.topSv, wall: cup.topBl },
-    label = { boot: '👟 Golden Boot', glove: '🧤 Golden Glove', wall: '🛡️ Iron Wall' };
+  if (S.skill) {
+    // longer matches bring bigger numbers, for the other clubs too
+    const T = S.skill.target,
+      scaled = (a, b) => Math.max(1, ri(Math.round(a * T), Math.round(b * T)));
+    rival.boot.n = cup.champion !== 'us' ? scaled(1.8, 2.8) : scaled(1.4, 2.3);
+    for (const k of ['glove', 'wall']) rival[k].n = Math.max(2, Math.round((rival[k].n * T) / 6));
+    rival.trick = { team: rnd(deep), p: fwd(), n: scaled(0.6, 1.3) };
+    rival.gem = { team: rnd(deep), p: fwd(), n: rnd([4, 4, 5, 5, 6, 7]) };
+  }
+  const ours = { boot: cup.top, glove: cup.topSv, wall: cup.topBl, ...(sk && { trick: best(sk.tricks), gem: sk.gem }) };
   cup.awards = {};
-  for (const k of ['boot', 'glove', 'wall']) {
+  for (const k of Object.keys(rival)) {
     const o = ours[k],
       rv = rival[k];
     if (o && o.n >= rv.n) {
       cup.awards[k] = { team: 'us', p: o.p, n: o.n };
-      P[o.p].aw[k]++;
-      notes.push(`${label[k]}: ${P[o.p].name} wins it for Cup ${cup.no}!`);
+      P[o.p].aw[k] = (P[o.p].aw[k] || 0) + 1;
+      notes.push(`${AWARDS[k].name}: ${P[o.p].name} wins it for Cup ${cup.no}!`);
     } else {
       cup.awards[k] = rv;
       const t = teamState(rv.team);
+      t.aw[k] = t.aw[k] || {};
       t.aw[k][rv.p] = (t.aw[k][rv.p] || 0) + 1;
     }
   }

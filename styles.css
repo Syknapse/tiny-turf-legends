@@ -772,3 +772,69 @@ label.lb {
   font-weight: 800;
   padding: 6px 4px;
 }
+.pill.skill {
+  background: #6a4ce2;
+  color: #fff;
+  margin: 4px 0;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-weight: 700;
+}
+.keys i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.flow {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+.flow text {
+  font-size: 11px;
+  fill: var(--mut);
+}
+.flow .ce {
+  font-weight: 800;
+  fill: var(--ink);
+}
+.box {
+  font-variant-numeric: tabular-nums;
+}
+.round.todo b {
+  color: var(--mut);
+}
+.tb {
+  display: grid;
+  grid-template-columns: 118px 1fr 24px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin: 7px 0;
+}
+.tb b {
+  text-align: right;
+}
+.tt i {
+  display: block;
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--grn);
+}
+.gt b,
+.gt .bonus {
+  white-space: nowrap;
+}
+.gt td.l,
+.gt td.r {
+  width: 42%;
+}
+td[style*='left'] {
+  white-space: normal;
+}
