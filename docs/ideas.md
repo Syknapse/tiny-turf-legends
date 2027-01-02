@@ -1,15 +1,78 @@
 # Ideas for new ways to play
 
 Modes that reuse what the game already has: the same pitch, physics and pull-back shot. Nothing here is decided or
-promised. We go through the ideas one by one, and each grows as we explore it.
+promised.
+
+We go through the ideas one by one. For each: a reminder of the idea, then what Syk thinks of it, then we develop it
+together and write it down here.
 
 ## Exploring now
 
 ### Squad with traits
 
+**Being developed now.**
+
 Each player becomes a type: a heavy defender that's hard to shift, a light winger that flies but bounces off everything,
-a playmaker whose passes earn bonus plays. It's the same physics, with a different mass and friction for each player.
-Picking your four, and your formation, becomes a decision before kick-off.
+a playmaker whose passes earn bonus plays. Picking your four, and your formation, becomes a decision before kick-off.
+
+#### Syk's direction
+
+- Players are really different from each other: heavier and harder to move, lighter and faster, more accurate, and so on.
+- You have a bigger squad, and find new players in a pool.
+- You buy, sell and develop players, so it feels like managing a team.
+- Each player starts with potential, and gets closer to it by playing.
+- Open: a separate management mode, or part of the career mode.
+
+#### Proposed traits
+
+Each one gives something and takes something away, so there is no best player, only the right one for the job.
+
+| Type      | Good at                                     | Price to pay                                      |
+| --------- | ------------------------------------------- | ------------------------------------------------- |
+| Rock      | Heavy: hard to push away                    | A shorter maximum shot                            |
+| Rocket    | Light and fast: crosses the pitch           | Easily pushed away, and hits the ball more softly |
+| Sniper    | A longer aim line                           | Less power                                        |
+| Banker    | Keeps its speed off the walls               | Hard to stop where you want                       |
+| Anchor    | Stops quickly, right where you leave it     | Doesn't travel far                                |
+| Cat       | Extra reach in its own goal area            | A short aim line                                  |
+| Playmaker | A pass to a team-mate can earn another play | Less power                                        |
+
+Weight already exists in the physics. Measured with the same head-on shot:
+
+| Weight      | How far it's pushed | Speed it gives the ball |
+| ----------- | ------------------- | ----------------------- |
+| Light (0.7) | 24% further         | 15% slower              |
+| Normal (1)  |                     |                         |
+| Heavy (1.6) | 30% less            | 19% faster              |
+
+So a heavy player also hits harder. Without a price, heavy would simply be better.
+
+#### Proposed growth
+
+- **Type** never changes: it's who the player is.
+- **Level** grows by playing, as Aim, Power and Keeping do today.
+- **Potential** is the ceiling, and it's hidden at first. Scouting or playing reveals it little by little.
+
+#### Proposed market
+
+- A squad of 6 to 8, with 4 on the pitch.
+- Money comes from cup rounds, finals and selling players.
+- A few players are on offer between cups, not a long list.
+- Rival clubs buy and sell too, so a player you sold can come back to score against you.
+
+#### To decide
+
+- [ ] A separate mode, or part of the career?
+- [ ] Do players get older and retire?
+- [ ] Do opponents have types too?
+- [ ] Which types make the first version?
+
+#### To take care of
+
+- Existing careers must keep working as they are.
+- Saved goals are simulated again when replayed, so each one must remember the types of the players on the pitch.
+- The opponent must understand types, or it will waste them.
+- Every type needs to be simulated, to check that none wins too often.
 
 ### Territory
 
