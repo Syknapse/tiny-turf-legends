@@ -74,7 +74,20 @@ to check that it's possible and to suggest its par. Teaching the bot to play gol
 
 ### Weather and pitches
 
-Ice, mud, slopes, bumpers, moving goals. Perhaps a cup with a different pitch every round.
+_Talked through._ Not a mode: an option to switch on in any game, career or single match.
+
+- **Ice:** everything slides further. Soft touches win.
+- **Mud:** everything stops sooner. Short passes and strong shots.
+- **Rain:** a fast pitch with puddles that stop the ball.
+- **Wind:** pushes the moving ball to one side, and can change during the match.
+- **Slope:** one team plays uphill, then you swap ends.
+- **Worn pitch:** the goal areas get slower as the match goes on.
+
+In a career: a forecast before each match, and clubs with their own home pitch.
+
+To take care of: the aim line must show the effect, and the conditions are the same for both teams.
+
+Shares its pieces with Golf.
 
 ## Parking
 
