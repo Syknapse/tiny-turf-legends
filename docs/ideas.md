@@ -5,6 +5,9 @@ here is decided.
 
 ## To develop
 
+A good order to start: **weather and pitches** (the smallest, and golf needs its pieces), then **golf**, then the
+**squad** (the big one).
+
 ### Squad with traits
 
 _Talked through._ A football manager career, where every player is different.
