@@ -61,7 +61,16 @@ sending a challenge to a friend.
 
 ### Golf
 
-One player, one ball, and a course of strange pitches with bumpers and narrow gaps. Each hole has a par.
+_Talked through. Syk really likes this one._ Crazy golf with the same flick: holes instead of goals, and a different pitch
+each time.
+
+- **Playing:** flick your player into the ball, and sink it in as few shots as you can. Each hole has a par.
+- **The twist:** where your player stops is where your next shot starts.
+- **Against:** your own best score, or the bot, hole by hole.
+- **The pitches:** built from a few pieces (walls, bumpers, ice, mud, slopes), each hole with one clear idea.
+
+Technical side: the pieces are built once, and then each hole is only a short list of them. The bot can play every new hole
+to check that it's possible and to suggest its par. Teaching the bot to play golf is the hardest part.
 
 ### Weather and pitches
 
