@@ -47,10 +47,17 @@ Still open: a mode of its own, or a special mission in the Territory campaign.
 
 To watch: both sides might only defend.
 
-### Puzzles
+### Puzzle duel
 
-A fixed position to solve: score in two shots, perhaps off the wall. Easy to share as a link, and could be made from your
-own goals.
+_Talked through._ You and the bot get exactly the same position, so nobody can blame luck.
+
+- **A round:** you play first, then the pitch resets and you watch the bot try. Both paths are shown side by side.
+- **Winning:** most points, scored by tricks as in skill mode. Best of five rounds, each harder than the last.
+- **The choice:** a safe goal for 1 point, or a risky trick for more.
+- **The suspense:** you've already played, so all you can do is hope the bot misses.
+
+Could be added: other challenges (fewest shots, closest to a target), copying the winner's shot, doubling the points, and
+sending a challenge to a friend.
 
 ### Golf
 
