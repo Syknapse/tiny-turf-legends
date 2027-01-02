@@ -43,7 +43,8 @@ function drawGoal(dir, color) {
   ctx.fillRect(ML - 6, dir < 0 ? -GD - 6 : FH, GW + 12, GD + 6);
   ctx.fillStyle = color;
   ctx.fillRect(ML - 2, dir < 0 ? -GD - 2 : FH, GW + 4, GD + 2);
-  ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  // a light team needs a dark net
+  ctx.strokeStyle = txtOn(color) === '#fff' ? 'rgba(255,255,255,.55)' : 'rgba(28,39,51,.4)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   const y1 = dir < 0 ? -GD : FH,

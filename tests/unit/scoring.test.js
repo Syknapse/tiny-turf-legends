@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DT, FH, applyPhys, makeWorld, moving, startLog, step } from '../../src/physics.js';
 import { FEATS, bonusText, rateGoal, resultText, scoreAfter } from '../../src/scoring.js';
+import { TRICKS } from '../../src/skill-stats.js';
 import { aiChoose } from '../../src/ai.js';
 
 applyPhys();
@@ -56,6 +57,20 @@ test('each trick is recognised on its own', () => {
     assert.equal(w.goal, 1, feat);
     assert.deepEqual(rate(w, 3, 0), [pts, feat]);
   }
+});
+
+test('a tight gap between two players counts as a tight angle', () => {
+  // two opponents either side of a straight shot, `gap` apart
+  const through = (gap, x = 170) =>
+    rate(
+      play({ 8: [170, 150], 3: [170, 190], 6: [x - 17 - gap / 2, 70], 7: [x + 17 + gap / 2, 70] }, [3, 0, -900]),
+      3,
+      0,
+    );
+  assert.deepEqual(through(24), [2, 'tight']);
+  assert.deepEqual(through(34), [2, 'tight']);
+  assert.deepEqual(through(40), [1], 'wider than two balls');
+  assert.ok(!through(30, 178).includes('tight'), 'touching one of them is not clean through');
 });
 
 test('distance from the player to the ball: more than a third and more than half of the pitch', () => {
@@ -129,4 +144,16 @@ test('running score, in classic and skill matches', () => {
   assert.deepEqual(scoreAfter(skill), [3, 1]);
   assert.deepEqual(scoreAfter(skill, 2), [3, -1]);
   assert.equal(resultText(7, -1), '7 – −1');
+});
+
+test('a goal with plays left in the turn earns 1 for each of them', () => {
+  const w = play({ 8: [170, 120], 3: [170, 180] }, [3, 0, -700]);
+  const names = (spare) => {
+    const { pts, feats } = rateGoal(w, 3, 0, false, spare);
+    return [pts, ...feats.map((f) => f.f)];
+  };
+  assert.deepEqual([0, 1, 2].map(names), [[1], [2, 'spare'], [3, 'spare2']]);
+  assert.ok(!TRICKS.includes('spare') && !TRICKS.includes('spare2'), 'it is a bonus, not a trick');
+  const own = play({ 8: [170, 120], 7: [170, 180] }, [7, 0, -700]);
+  assert.equal(rateGoal(own, 7, 0, false, 2).pts, -1);
 });

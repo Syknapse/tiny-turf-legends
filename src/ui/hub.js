@@ -69,7 +69,7 @@ SCREENS.hub = () => {
     return `<div class="round"><span class="rn">${rn}</span>${crest(id, 'sm')}<span class="sp small" style="font-weight:700">${esc(TM(id).name)}</span>${res ? `<span class="pill ${res.us > res.them ? 'w' : 'l'}">${resultText(res.us, res.them)}</span>` : '<span class="pill g">NEXT</span>'}</div>`;
   }).join('')}</div>`;
   return `<div class="wrap"><div class="top"><button class="back" data-a="home">&#8249;</button>${crest('us', 'big')}<div class="sp"><div class="hl" style="font-size:20px">${esc(S.club.name)}</div>
-  <div class="muted small">Founded ${new Date(S.created).toLocaleDateString()} · ${tot} played · ${w} won${S.rules && changedCount('v', RULES) ? ` · <span data-a="page" data-p="crules" style="text-decoration:underline">custom rules</span>` : ''}${S.skill ? ` · <span data-a="page" data-p="crules" style="text-decoration:underline">🎯 Skill, first to ${S.skill.target}</span>` : ''}</div><div>${won.length ? won.map((c) => `<span title="Cup ${c.no}">🏆</span>`).join('') : '<span class="muted small">No trophies yet</span>'}</div></div></div>
+  <div class="muted small">Founded ${new Date(S.created).toLocaleDateString()} · ${tot} played · ${w} won${S.rules && changedCount('v', RULES) ? ` · <span data-a="page" data-p="crules" style="text-decoration:underline">custom rules</span>` : ''}${S.skill ? ` · <span data-a="page" data-p="crules" style="text-decoration:underline">🎯 Skill, first to ${S.skill.target}, ${plural(S.skill.plays, 'play')} per turn</span>` : ''}</div><div>${won.length ? won.map((c) => `<span title="Cup ${c.no}">🏆</span>`).join('') : '<span class="muted small">No trophies yet</span>'}</div></div></div>
   ${next}${cup.status === 'live' ? path : ''}
   <div class="tabs">${[
     ['story', '📖', 'Story'],

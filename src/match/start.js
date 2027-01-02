@@ -6,10 +6,11 @@ import { $, esc, rnd, cdist } from '../util.js';
 import { QKEY, lsSet, S, Q } from '../store.js';
 import { cr, sGet } from '../settings.js';
 import { ruleSet } from '../rules.js';
-import { bonusText, featNames, rateGoal, scoreAfter, scorer, scoreText } from '../scoring.js';
+import { rateGoal, scoreAfter, scorer, scoreText } from '../scoring.js';
 import { curCup, oppSkill, recordMatch } from '../career.js';
 import { app } from '../ui/core.js';
 import { showPost } from '../ui/post.js';
+import { trickLines } from '../ui/parts.js';
 import { setM } from './state.js';
 import { showPitch } from './camera.js';
 import { startMatch } from './engine.js';
@@ -47,7 +48,7 @@ export function startCareerMatch() {
 // after a skill match: how every goal earned its points
 function pointsList(goals, o) {
   const line = (g) =>
-    `<div class="round"><b class="rn">${scorer(g) === 0 ? 'You' : esc(o.short)}</b><span class="sp">${featNames(g) || (g.og ? 'own goal' : 'goal')}</span><span class="bonus">${bonusText(g.pts)}</span><b class="total">${scoreText(g.pts)}</b></div>`;
+    `<div class="round"><b class="rn">${scorer(g) === 0 ? 'You' : esc(o.short)}</b><span class="sp">${g.og ? 'own goal' : 'goal'}${trickLines(g)}</span><b class="total">${scoreText(g.pts)}</b></div>`;
   return `<div class="card" id="points">${goals.map(line).join('')}</div>`;
 }
 export function startQuick(d) {
@@ -108,7 +109,13 @@ function featsAgain(g, D) {
   startLog(w, shot.k);
   for (let i = 0; i < 3000 && !w.goal; i++) step(w, DT);
   return w.goal === 1
-    ? rateGoal(w, shot.k, 0, g.feats.includes('counter')).feats.filter((f) => g.feats.includes(f.f))
+    ? rateGoal(
+        w,
+        shot.k,
+        0,
+        g.feats.includes('counter'),
+        g.feats.includes('spare2') ? 2 : +g.feats.includes('spare'),
+      ).feats.filter((f) => g.feats.includes(f.f))
     : [];
 }
 export function playSaved(mid, gi) {
@@ -133,6 +140,7 @@ export function playSaved(mid, gi) {
     round: `${P[g.p].name.toUpperCase()} · CUP ${m.cup} ${ROUNDS[m.round].toUpperCase()}`,
     w: makeWorld(),
     skillMatch: !!g.pts,
+    goals: m.goals,
     feats: g.pts ? featsAgain(g, D) : null,
     score: scoreAfter(m.goals, gi + 1),
     turn: 0,

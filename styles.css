@@ -838,3 +838,44 @@ label.lb {
 td[style*='left'] {
   white-space: normal;
 }
+.why {
+  font-size: 12px;
+  color: var(--mut);
+  white-space: nowrap;
+}
+.why .bonus {
+  font-size: inherit;
+}
+.gt .total {
+  display: inline-flex;
+  min-width: 24px;
+  height: 24px;
+  font-size: 13px;
+  vertical-align: middle;
+}
+#rpsum {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 230px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(11, 24, 38, 0.92);
+  border: 3px solid #f5c542;
+  color: #fff;
+  pointer-events: none;
+}
+#rpsum .row {
+  margin-top: 6px;
+  font-size: 15px;
+}
+#rpsum .sum {
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  padding-top: 8px;
+  font-weight: 800;
+}
+#rpsum .total {
+  background: #f5c542;
+  color: #1c2733;
+}

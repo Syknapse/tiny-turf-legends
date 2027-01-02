@@ -8,11 +8,11 @@ import { ui, crestT, SCREENS } from './core.js';
 import { RELEASE } from '../release.js';
 
 // the bonuses of skill matches, for a given number of points to win
-export const howPoints = (target) =>
+export const howPoints = (target, plays) =>
   `<div class="card"><h3>🎯 First to ${target} points</h3><div class="muted small">Every goal is worth 1. Skill adds more, and bonuses add up. An own goal costs you 1 and the other team kicks off.</div>${Object.values(
     FEATS,
   )
-    .filter((f) => f.pts)
+    .filter((f) => f.pts && plays >= (f.plays || 1))
     .map(
       (f) =>
         `<div class="round"><span class="sp"><b>${f.label[0] + f.label.slice(1).toLowerCase()}</b><div class="muted small">${f.help}</div></span><span class="pill g">+${f.pts}</span></div>`,
@@ -105,7 +105,7 @@ function rulesPage(p) {
         ? `<div class="card muted small">Used in quick matches only. Change them any time, for example to try out rules before starting a career.</div>`
         : `<div class="card muted small">Pick the rules for this career. Once the club is founded they are fixed. Anything you leave alone stays at the default.</div>`;
   return `<div class="wrap"><div class="top"><button class="back" data-a="${backA}">&#8249;</button><h2>${title}</h2></div>${head}
-   ${ro && S.skill ? `${setSection('vk', { ...SKILL_RULES[0], title: '🎯 Skill mode' }, true)}${howPoints(S.skill.target)}` : ''}
+   ${ro && S.skill ? `${setSection('vk', { ...SKILL_RULES[0], title: '🎯 Skill mode' }, true)}${howPoints(S.skill.target, S.skill.plays)}` : ''}
    ${secs.map((sec) => setSection(sc, sec, ro)).join('')}
    ${!ro && n ? `<button class="btn ghost" data-a="rall" data-sc="${sc}">↺ Reset all rules to default</button>` : ''}
    ${sc === 'd' ? `<button class="btn pri" data-a="found">Found the club ⭐</button><button class="btn" data-a="backnc">‹ Back to club details</button>` : ''}</div>`;

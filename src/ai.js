@@ -6,7 +6,7 @@ function gauss() {
   return (Math.random() + Math.random() + Math.random() - 1.5) * 1.15;
 }
 // With `tricks` a goal counts for what it is worth in a skill match.
-function simEval(w, k, vx, vy, team, tricks) {
+function simEval(w, k, vx, vy, team, tricks, spare) {
   const s = cloneWorld(w);
   s.turnNo = w.turnNo;
   if (tricks) startLog(s, k);
@@ -21,7 +21,7 @@ function simEval(w, k, vx, vy, team, tricks) {
   const atkGoalY = team === 1 ? FH : 0,
     ownY = team === 1 ? 0 : FH;
   if (s.goal) {
-    return s.goal === (team === 0 ? 1 : 2) ? 1000 * (tricks ? rateGoal(s, k, team).pts : 1) : -2000;
+    return s.goal === (team === 0 ? 1 : 2) ? 1000 * (tricks ? rateGoal(s, k, team, false, spare).pts : 1) : -2000;
   }
   let sc = 0;
   const prog = team === 1 ? ball.y - by0 : by0 - ball.y;
@@ -42,7 +42,7 @@ function offWall(from, x, r, bounce) {
     far = right ? FW - r - x : x - r;
   return from + (right ? 1 : -1) * (near + far / bounce);
 }
-export function aiChoose(w, team, skill, skillMatch) {
+export function aiChoose(w, team, skill, skillMatch, spare = 0) {
   const tricks = skillMatch && skill > 0.25; // easy opponents do not know what a goal is worth
   const ball = w.b[8];
   const cands = [];
@@ -87,11 +87,11 @@ export function aiChoose(w, team, skill, skillMatch) {
   let best = null,
     bs = -1e9;
   for (const c of cands) {
-    let sc = simEval(w, c[0], c[1], c[2], team, tricks) + Math.random() * 4;
+    let sc = simEval(w, c[0], c[1], c[2], team, tricks, spare) + Math.random() * 4;
     // a trick is only worth trying if it can survive this player's aim
     if (tricks && sc > 1000) {
       let sum = sc;
-      for (let i = 0; i < 4; i++) sum += simEval(w, ...inaccurate(c), team, true);
+      for (let i = 0; i < 4; i++) sum += simEval(w, ...inaccurate(c), team, true, spare);
       sc = sum / 5;
     }
     if (sc > bs) {

@@ -66,7 +66,7 @@ function tick(dt) {
     M.botT += dt * sp;
     if (!M.botShot && M.botT > 0.45 * M.think) {
       const sk = M.turn === 1 ? M.skill : dev.mySkill;
-      M.botShot = aiChoose(w, M.turn, sk, M.skillMatch);
+      M.botShot = aiChoose(w, M.turn, sk, M.skillMatch, M.left - 1);
     }
     if (M.botShot && M.botT > 1.1 * M.think) {
       const b = M.botShot;

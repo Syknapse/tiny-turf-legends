@@ -158,13 +158,35 @@ function note(w, k, hit, speed) {
   if (last && last.ball === ball && last.hit === hit && hit >= 0) return;
   w.log.push({ ball, hit, x: w.b[k].x, y: w.b[k].y });
 }
+// the ball going between two players through a gap of up to two ball widths
+const GAP = BR * 4;
+function noteGaps(w, x, y) {
+  const b = w.b[8],
+    near = [];
+  for (let k = 0; k < 8; k++) if (Math.hypot(w.b[k].x - b.x, w.b[k].y - b.y) < PR + GAP) near.push(k);
+  for (const i of near)
+    for (const j of near) {
+      if (j <= i) continue;
+      const p = w.b[i],
+        dx = w.b[j].x - p.x,
+        dy = w.b[j].y - p.y,
+        len = Math.hypot(dx, dy);
+      if (len - PR * 2 > GAP) continue;
+      const side = (bx, by) => dx * (by - p.y) - dy * (bx - p.x) > 0,
+        along = ((b.x - p.x) * dx + (b.y - p.y) * dy) / (len * len);
+      if (along > 0 && along < 1 && side(x, y) !== side(b.x, b.y))
+        w.log.push({ ball: true, hit: 'gap', pair: [i, j], x: b.x, y: b.y });
+    }
+}
 export function moving(w) {
   for (const o of w.b) if (o.vx || o.vy) return true;
   return false;
 }
 export function step(w, dt) {
   const B = w.b,
-    n = B.length;
+    n = B.length,
+    bx0 = B[8].x,
+    by0 = B[8].y;
   for (let k = 0; k < n; k++) {
     const o = B[k];
     if (o.vx || o.vy) {
@@ -320,6 +342,7 @@ export function step(w, dt) {
       }
     }
   }
+  if (w.log && w.log.length) noteGaps(w, bx0, by0);
 }
 // aim guide: the shooter's path; once the shooter strikes the ball, the rest of the line follows the ball instead
 export function predict(w, k, vx, vy, maxP, maxB) {

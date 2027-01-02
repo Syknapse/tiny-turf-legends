@@ -142,7 +142,7 @@ export function onGoal() {
     if (st && (team === 0 ? st.py > FH / 2 : st.py < FH / 2)) g.long = true;
   }
   if (M.skillMatch) {
-    const { pts, feats } = rateGoal(w, w.shooter.team * 4 + w.shooter.i, team, counter);
+    const { pts, feats } = rateGoal(w, w.shooter.team * 4 + w.shooter.i, team, counter, M.left - 1);
     g.pts = pts;
     g.feats = feats.map((f) => f.f);
     // long range means the same as the bonus here: where the ball was, not the player

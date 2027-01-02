@@ -18,7 +18,7 @@ SCREENS.home = () => {
      ({
        k,
        c,
-     }) => `<div class="card"><div class="row">${crestT({ short: c.club.short, color: c.club.color }, 'big')}<div class="sp"><div class="hl">${esc(c.club.name)}</div>${c.skill ? `<div><span class="pill skill">🎯 SKILL · first to ${c.skill.target}</span></div>` : ''}<div class="muted">${c.cups.filter((x) => x.status === 'won').length} 🏆 · ${plural(c.matches.length, 'match', 'matches')} · Cup ${c.cups.length}</div></div></div>
+     }) => `<div class="card"><div class="row">${crestT({ short: c.club.short, color: c.club.color }, 'big')}<div class="sp"><div class="hl">${esc(c.club.name)}</div>${c.skill ? `<div><span class="pill skill">🎯 SKILL · first to ${c.skill.target} · ${plural(c.skill.plays, 'play')}</span></div>` : ''}<div class="muted">${c.cups.filter((x) => x.status === 'won').length} 🏆 · ${plural(c.matches.length, 'match', 'matches')} · Cup ${c.cups.length}</div></div></div>
  <button class="btn pri" data-a="open" data-k="${esc(k)}">Continue career ▶</button></div>`,
    )
    .join('')}
@@ -51,7 +51,7 @@ SCREENS.quick =
   () => `<div class="wrap"><div class="top"><button class="back" data-a="home">&#8249;</button><h2>Quick match</h2></div>
  ${modeCard(Q.mode, 'qmode', 'k')}
  <div class="card"><div class="muted">${quickRecord()}</div><div class="muted small" style="margin-top:4px">You face a random club. Pick how tough they play.</div></div>
- <button class="btn" data-a="qplay" data-d="1">😊 Easy</button><button class="btn" data-a="qplay" data-d="3">😐 Medium</button><button class="btn" data-a="qplay" data-d="5">😤 Hard</button>${Q.mode === 'skill' ? howPoints(sGet('k', 'target')) : ''}</div>`;
+ <button class="btn" data-a="qplay" data-d="1">😊 Easy</button><button class="btn" data-a="qplay" data-d="3">😐 Medium</button><button class="btn" data-a="qplay" data-d="5">😤 Hard</button>${Q.mode === 'skill' ? howPoints(sGet('k', 'target'), sGet('k', 'plays')) : ''}</div>`;
 SCREENS.newcareer = () => {
   if (!draft) {
     const nm = shuffle(NAMES);
@@ -68,7 +68,7 @@ SCREENS.newcareer = () => {
  <div class="card"><h3>Your squad</h3><div class="muted small">Name your four players and give them shirt numbers. The number is shown on the piece.</div>
  ${draft.pl.map((p, i) => `<label class="lb">Player ${i + 1}</label><div class="row"><input type="number" id="pn${i}" min="0" max="99" value="${p.num}"><input type="text" id="pnm${i}" maxlength="14" value="${esc(p.name)}"></div>`).join('')}
  </div>
- ${modeCard(draft.mode, 'dmode', 'dk')}${draft.mode === 'skill' ? `<details class="how"><summary>How goals earn points</summary>${howPoints(sGet('dk', 'target'))}</details>` : ''}
+ ${modeCard(draft.mode, 'dmode', 'dk')}${draft.mode === 'skill' ? `<details class="how"><summary>How goals earn points</summary>${howPoints(sGet('dk', 'target'), sGet('dk', 'plays'))}</details>` : ''}
  <div class="card"><h3>📜 Career rules</h3><div class="muted small">Difficulty, progression, cup world and more. They are fixed for the whole career once the club is founded.</div>
  <div style="margin-top:8px"><b>${draft.rules && Object.keys(draft.rules).length ? `Custom · ${plural(Object.keys(draft.rules).length, 'change')} from default` : 'Default rules'}</b></div>
  <button class="btn ghost" data-a="page" data-p="newrules">⚙️ ${draft.rules && Object.keys(draft.rules).length ? 'Edit custom rules' : 'Customise rules'}</button></div>

@@ -4,7 +4,7 @@
    four players always add up to the team's score. */
 import { FEATS, scorer } from './scoring.js';
 
-export const TRICKS = Object.keys(FEATS).filter((f) => FEATS[f].pts);
+export const TRICKS = Object.keys(FEATS).filter((f) => FEATS[f].pts && !FEATS[f].plays);
 // what a player is known for, once one trick stands out
 export const STYLES = {
   area: 'The Cannon',
@@ -22,7 +22,7 @@ export const STYLES = {
 const STYLE_NEEDS = 3; // times a trick has to come off before it names a player
 export const SHOW = 4; // different tricks by one player in a match
 
-export const tricksOf = (g) => (g.feats || []).filter((f) => FEATS[f].pts);
+export const tricksOf = (g) => (g.feats || []).filter((f) => TRICKS.includes(f));
 // goals that earned points for `team`; own goals belong to the team that loses the point
 const goalsOf = (goals, team) => goals.filter((g) => scorer(g) === team && g.pts > 0);
 export const bestGoal = (goals, team = 0) => goalsOf(goals, team).sort((a, b) => b.pts - a.pts)[0] || null;

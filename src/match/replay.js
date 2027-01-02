@@ -1,7 +1,7 @@
 /* Playing a replay, and its buttons. */
 import { BR, DT, moving, startLog, step } from '../physics.js';
-import { featText } from '../scoring.js';
-import { toast } from '../util.js';
+import { breakdown, featText } from '../scoring.js';
+import { esc, toast } from '../util.js';
 import { cs } from '../settings.js';
 import { SFX, hitSound, vib } from '../sound.js';
 import { go } from '../ui/core.js';
@@ -38,7 +38,7 @@ export function rpTick(dt) {
   if (!R || R.ph === 'done') return;
   if (R.ph === 'hold') {
     R.t += dt;
-    if (R.t > 0.6) endReplay();
+    if (R.t > (M.skillMatch ? 2.5 : 0.6)) endReplay();
     return;
   }
   const e = dt * (R.slow ? cs('rp2') : cs('rp1')),
@@ -92,6 +92,7 @@ function rpNext(R) {
   } else if (!R.view && cs('rpend') === 'auto') {
     R.ph = 'hold';
     R.t = 0;
+    rpBar('hold');
   } else {
     R.ph = 'done';
     rpBar(R.view ? 'viewdone' : 'done');
@@ -116,8 +117,17 @@ function saveReplay() {
   M.goals[R.gi].rep = e;
   vib(12);
   R.saved = true;
-  rpBar(R.ph === 'done' ? 'done' : 'play');
+  rpBar(['done', 'hold'].includes(R.ph) ? R.ph : 'play');
   toast('Goal saved: it will be in your story after the match');
+}
+// skill matches: once the replay is over, how the goal earned its points
+function goalSummary(g) {
+  const line = (name, pts) => `<div class="row"><span class="sp">${name}</span><b>${pts}</b></div>`;
+  return `<div id="rpsum"><div class="hl">${esc(M.names[g.t][g.p] || M.teams[g.t].name)}</div>${line('goal', 1)}${breakdown(
+    g,
+  )
+    .map((b) => line(b.name, b.pts))
+    .join('')}<div class="row sum"><span class="sp">total</span><b class="total">${g.pts}</b></div></div>`;
 }
 let RPB = null;
 function rpBar(mode) {
@@ -151,13 +161,14 @@ function rpBar(mode) {
   const B = (r, t, c) => `<button class="btn ${c || ''}" data-r="${r}">${t}</button>`;
   const save = canSave ? (R.saved ? B('x', '✓ Saved', 'ghost') : B('save', '💾 Save', 'gold')) : '';
   RPB.innerHTML =
-    mode === 'play'
+    (M && M.skillMatch && ['done', 'hold', 'viewdone'].includes(mode) ? goalSummary(M.goals[R.gi]) : '') +
+    (mode === 'play' || mode === 'hold'
       ? save + B('skip', 'Skip ⏭')
       : mode === 'done'
         ? save + B('again', '↺ Rewatch') + B('skip', 'Continue ▶', 'pri')
         : mode === 'view'
           ? B('close', '✕ Close')
-          : B('again', '↺ Rewatch', 'gold') + B('close', '✕ Close');
+          : B('again', '↺ Rewatch', 'gold') + B('close', '✕ Close'));
 }
 export function closeViewer() {
   setM(null);
