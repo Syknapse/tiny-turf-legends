@@ -27,10 +27,10 @@ test('skill match: points, replay labels, result and its own record', async () =
   await until(page, () => window.FC.M.banner);
   const m = await page.evaluate(() => ({
     score: window.FC.M.score,
-    text: window.FC.M.banner.text,
+    pts: window.FC.M.banner.pts,
     f: window.FC.M.banner.feats,
   }));
-  assert.deepEqual(m, { score: [2, 0], text: 'GOAL! +2', f: 'LONG SHOT +1' });
+  assert.deepEqual(m, { score: [2, 0], pts: 2, f: 'LONG SHOT +1' });
   await page.waitForSelector('[data-r=skip]');
   await until(page, () => window.FC.M.fl.some((f) => f.text === 'LONG SHOT +1'));
   await page.click('[data-r=skip]');
@@ -73,7 +73,7 @@ const shoot = (page, k, from, ball, vy) =>
 const state = (page) =>
   page.evaluate(() => {
     const { score, turn, left, banner, phase } = window.FC.M;
-    return { score, turn, left, text: banner && banner.text, phase };
+    return { score, turn, left, text: banner && `${banner.text} ${banner.pts}`, phase };
   });
 
 test('several plays per turn, plain goals, own goals and replays of their best goals', async () => {
@@ -97,7 +97,7 @@ test('several plays per turn, plain goals, own goals and replays of their best g
   await shoot(page, 3, [170, 380], [170, 440], 700);
   await until(page, () => window.FC.M.banner);
   let s = await state(page);
-  assert.deepEqual([s.score, s.text], [[-1, 0], 'OWN GOAL −1']);
+  assert.deepEqual([s.score, s.text], [[-1, 0], 'OWN GOAL -1']);
   await until(page, () => !window.FC.M.banner);
   s = await state(page);
   assert.deepEqual([s.turn, s.left, s.phase], [1, 2, 'bot']);
@@ -111,7 +111,7 @@ test('several plays per turn, plain goals, own goals and replays of their best g
   s = await state(page);
   assert.deepEqual([s.score, s.left], [[-1, 2], 2]);
 
-  // a plain goal shows 1, without a plus
+  // a plain goal is worth 1
   await shoot(page, 3, [170, 180], [170, 120], -700);
   await until(page, () => window.FC.M.banner);
   s = await state(page);

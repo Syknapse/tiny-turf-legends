@@ -11,6 +11,7 @@ export const FEATS = {
   long: { pts: 1, label: 'LONG SHOT', help: 'Shot from your own half' },
   opp: { pts: 1, label: 'OFF AN OPPONENT', help: 'The ball goes in off an opponent' },
   run: { pts: 1, label: 'WALL RUN', help: 'Your player bounces off a wall, then hits the ball' },
+  knock: { pts: 1, label: 'KNOCK-ON', help: 'Your player knocks another one, of either team, into the ball' },
   tight: { pts: 1, label: 'TIGHT ANGLE', help: 'Shot from out wide, close to the goal line' },
   counter: { pts: 1, label: 'COUNTER-ATTACK', help: 'Score on the turn right after you save or block a shot' },
   post: { pts: 0, label: 'OFF THE POST', help: '' },
@@ -26,7 +27,9 @@ export function rateGoal(w, k, team, afterSave) {
   const { log, gap } = w;
   const feats = [];
   const add = (f, at) => feats.push({ f, at });
-  let strike = -1;
+  // the shot is judged from our last touch; if we only knocked an opponent into the ball, from that one
+  const first = log.findIndex((e) => e.ball && e.hit >= 0);
+  let strike = first;
   log.forEach((e, i) => e.ball && e.hit >= 0 && e.hit >> 2 === team && (strike = i));
   if (strike < 0) return { pts: 1, feats };
 
@@ -37,13 +40,14 @@ export function rateGoal(w, k, team, afterSave) {
   if (Math.abs(x - FW / 2) > TIGHT * toGoal) add('tight', strike);
   if (afterSave) add('counter', strike);
 
-  const own = log.findIndex((e) => e.ball && e.hit === k);
+  const knock = log[first].hit !== k;
   const run = log.findIndex((e) => !e.ball);
-  if (own >= 0 && gap > FH / 2) add('vfar', own);
-  else if (own >= 0 && gap > FH / 3) add('far', own);
-  if (run >= 0 && own > run) add('run', run);
+  if (gap > FH / 2) add('vfar', first);
+  else if (gap > FH / 3) add('far', first);
+  if (run >= 0 && first > run && !knock) add('run', run);
   if (log.some((e, i) => i < strike && e.ball && e.hit >= 0 && e.hit >> 2 === team && e.hit !== hit))
     add('mate', strike);
+  else if (knock) add('knock', first);
 
   const after = (what) => log.findIndex((e, i) => i > strike && e.ball && what(e.hit));
   for (const [f, what] of [
@@ -57,7 +61,7 @@ export function rateGoal(w, k, team, afterSave) {
   feats.sort((a, b) => a.at - b.at);
   return { pts: feats.reduce((n, { f }) => n + FEATS[f].pts, 1), feats };
 }
-// a plain goal is "1"; anything earned or lost on top of that shows its sign
-export const ptsText = (n) => (n === 1 ? '1' : n > 1 ? `+${n}` : `−${-n}`);
+// what a goal earned on top of its 1 point, or nothing
+export const bonusText = (pts) => (pts > 1 ? `+${pts - 1}` : '');
 export const scoreText = (n) => String(n).replace('-', '−');
 export const featText = ({ f }) => FEATS[f].label + (FEATS[f].pts ? ` +${FEATS[f].pts}` : '');

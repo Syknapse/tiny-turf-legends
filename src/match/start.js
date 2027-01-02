@@ -6,7 +6,7 @@ import { $, esc, rnd, cdist } from '../util.js';
 import { QKEY, lsSet, S, Q } from '../store.js';
 import { cr, sGet } from '../settings.js';
 import { ruleSet } from '../rules.js';
-import { FEATS, ptsText, scoreText } from '../scoring.js';
+import { FEATS, bonusText, scoreText } from '../scoring.js';
 import { curCup, oppSkill, recordMatch } from '../career.js';
 import { app } from '../ui/core.js';
 import { showPost } from '../ui/post.js';
@@ -45,7 +45,7 @@ export function startCareerMatch() {
 function pointsList(goals, o) {
   const line = (g) => {
     const why = g.feats.map((f) => FEATS[f].label.toLowerCase()).join(', ');
-    return `<div class="round"><b class="rn">${(g.t === 0) !== g.og ? 'You' : esc(o.short)}</b><span class="sp">${why || (g.og ? 'own goal' : 'goal')}</span><b>${ptsText(g.pts)}</b></div>`;
+    return `<div class="round"><b class="rn">${(g.t === 0) !== g.og ? 'You' : esc(o.short)}</b><span class="sp">${why || (g.og ? 'own goal' : 'goal')}</span><span class="bonus">${bonusText(g.pts)}</span><b class="total">${scoreText(g.pts)}</b></div>`;
   };
   return `<div class="card" id="points">${goals.map(line).join('')}</div>`;
 }

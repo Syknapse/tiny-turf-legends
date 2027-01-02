@@ -750,3 +750,20 @@ label.lb {
   text-align: center;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
+.bonus {
+  color: #17642f;
+  font-weight: 800;
+  font-size: 14px;
+}
+.total {
+  min-width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  background: var(--bg);
+  color: #fff;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}

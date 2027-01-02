@@ -2,10 +2,10 @@
 // A new version is downloaded as a complete set and only used once every file matches its fingerprint,
 // so the phone never runs a mix of old and new files.
 /* files:start */
-const CACHE = 'ttl-88c68ca22c92';
+const CACHE = 'ttl-c0e61808fa8b';
 const FILES = {
   'index.html': 'f4a94fdb17011f6f',
-  'styles.css': 'e171c8855eca7f37',
+  'styles.css': '2b0a7070e6477537',
   'manifest.webmanifest': '661a9108cb0672f9',
   'icon-192.png': 'c0c3bed1e7db3568',
   'icon-512.png': 'fb6b1f665055e314',
@@ -17,17 +17,17 @@ const FILES = {
   'src/main.js': 'a4786a17ac68608e',
   'src/match/camera.js': '2042cdc360cf237b',
   'src/match/defence.js': 'aa97baffde2ea18d',
-  'src/match/draw.js': 'e340828bef7f7f97',
-  'src/match/engine.js': 'cfc0efbc97354b42',
+  'src/match/draw.js': 'e987e80dab246854',
+  'src/match/engine.js': 'e9d53380a80699e1',
   'src/match/input.js': '2d6bbe816f524133',
   'src/match/replay-data.js': '89ec2a0f77c673ab',
   'src/match/replay.js': 'd2dcfac44020d768',
-  'src/match/start.js': 'a7ef3b375f138268',
+  'src/match/start.js': 'c70754e956c10d3c',
   'src/match/state.js': 'f434a6ceffaedebe',
   'src/physics.js': 'e4b495d6ce3e8973',
-  'src/release.js': 'bfbca5d7de8ecd1d',
+  'src/release.js': '5e5b23bc61ba37ef',
   'src/rules.js': 'e54ebaaf9a87e683',
-  'src/scoring.js': '9450b826061d77d7',
+  'src/scoring.js': 'a35e76bcf54753bb',
   'src/settings.js': 'b3c7b7725908e93a',
   'src/skills.js': 'c29ac2ca3bc747e4',
   'src/sound.js': 'e74f07ccbfc22e98',

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DT, FH, applyPhys, makeWorld, moving, startLog, step } from '../../src/physics.js';
-import { FEATS, rateGoal } from '../../src/scoring.js';
+import { FEATS, bonusText, rateGoal } from '../../src/scoring.js';
 import { aiChoose } from '../../src/ai.js';
 
 applyPhys();
@@ -63,6 +63,23 @@ test('distance from the player to the ball: more than a third and more than half
   assert.deepEqual(from(170), [1]);
   assert.deepEqual(from(190), [2, 'far']);
   assert.deepEqual(from(280), [3, 'vfar'], 'instead of the shorter one, not on top of it');
+});
+
+test('knocking another player into the ball', () => {
+  // teammate (2) or opponent (6) stands between the shooter and the ball
+  for (const other of [2, 6])
+    assert.deepEqual(rate(play({ 8: [170, 80], [other]: [170, 115], 3: [170, 200] }, [3, 0, -900]), 3, 0), [
+      2,
+      'knock',
+    ]);
+  // and it adds up with the rest
+  const w = play({ 8: [170, 330], 6: [170, 365], 3: [170, 440] }, [3, 0, -1500]);
+  assert.equal(w.goal, 1);
+  assert.deepEqual(rate(w, 3, 0), [3, 'knock', 'long']);
+});
+
+test('the bonus is what comes on top of the 1 point', () => {
+  assert.deepEqual([1, 4, -1].map(bonusText), ['', '+3', '']);
 });
 
 test('an own goal costs a point, whatever the ball touched on the way', () => {

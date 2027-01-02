@@ -15,7 +15,7 @@ import {
   startLog,
 } from '../physics.js';
 import { ruleSet } from '../rules.js';
-import { featText, ptsText, rateGoal } from '../scoring.js';
+import { featText, rateGoal } from '../scoring.js';
 import { cs } from '../settings.js';
 import { SFX, vib } from '../sound.js';
 import { cv, showPitch } from './camera.js';
@@ -171,7 +171,7 @@ export function onGoal() {
   };
   if (g.pts) {
     if (g.og) Object.assign(M.banner, { text: 'OWN GOAL', team: 1 - team, sub: M.names[1 - team][g.p] });
-    M.banner.text += ' ' + ptsText(g.pts);
+    M.banner.pts = g.pts;
     M.banner.feats = M.feats.map(featText).join(' · ');
   }
   M.banner.rep = !!M.repData && !dev.auto;

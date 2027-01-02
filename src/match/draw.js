@@ -1,5 +1,5 @@
 /* Draws the match. */
-import { scoreText } from '../scoring.js';
+import { bonusText, scoreText } from '../scoring.js';
 import {
   FW,
   FH,
@@ -102,6 +102,38 @@ function drawPath(pts, color, w) {
   ctx.moveTo(pts[0][0], pts[0][1]);
   for (const p of pts) ctx.lineTo(p[0], p[1]);
   ctx.stroke();
+  ctx.restore();
+}
+// skill matches: "GOAL!  +3 (4)", the bonus in small and the total in a badge; no bonus, no small number
+function drawPoints(b, W, y, grow, color, ink) {
+  const total = scoreText(b.pts),
+    bonus = bonusText(b.pts),
+    badge = 56,
+    bw = bonus ? 44 : 0,
+    gap = 10;
+  const size = fitFont(b.text, 900, 42, W - 76 - badge - bw - gap * 2);
+  ctx.font = `900 ${size}px system-ui,sans-serif`;
+  const tw = ctx.measureText(b.text).width;
+  ctx.save();
+  ctx.translate(W / 2, y);
+  ctx.scale(grow, grow);
+  let x = -(tw + bw + badge + gap * (bonus ? 2 : 1)) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillText(b.text, x, 0);
+  x += tw + gap;
+  if (bonus) {
+    ctx.textAlign = 'center';
+    ctx.font = '900 24px system-ui,sans-serif';
+    ctx.fillText(bonus, x + bw / 2, 0);
+    x += bw + gap;
+  }
+  ctx.fillStyle = ink;
+  circ(x + badge / 2, 0, badge / 2);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.font = '900 36px system-ui,sans-serif';
+  ctx.fillText(total, x + badge / 2, 2);
   ctx.restore();
 }
 function fitFont(text, weight, max, width) {
@@ -452,9 +484,12 @@ export function draw() {
     ctx.stroke();
     ctx.fillStyle = tcol;
     ctx.textAlign = 'center';
-    const f = fitFont(b.text, 900, 46, W - 70);
-    ctx.font = `900 ${Math.round(f * (0.6 + 0.4 * k))}px system-ui,sans-serif`;
-    ctx.fillText(b.text, W / 2, H / 2 - 16);
+    if (b.pts) drawPoints(b, W, H / 2 - 16, 0.6 + 0.4 * k, bc, tcol);
+    else {
+      const f = fitFont(b.text, 900, 46, W - 70);
+      ctx.font = `900 ${Math.round(f * (0.6 + 0.4 * k))}px system-ui,sans-serif`;
+      ctx.fillText(b.text, W / 2, H / 2 - 16);
+    }
     ctx.font = '800 16px system-ui,sans-serif';
     ctx.fillText(b.sub, W / 2, H / 2 + 28);
     if (b.feats) {
