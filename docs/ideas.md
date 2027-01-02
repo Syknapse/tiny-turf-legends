@@ -21,7 +21,31 @@ Worth remembering: a heavy player also hits the ball harder, so weight needs a p
 
 ### Territory
 
-Score by controlling zones of the pitch, as well as by scoring goals. Position matters even far from goal.
+_Talked through._ A battle for land, with the same discs and physics but no football. Chess with a good aim.
+
+- **The map:** about nine regions, with a base at each end and four pieces per side.
+- **Taking land:** stop a piece inside a region to claim it. It stays yours until an enemy stops there.
+- **Fighting:** knock enemy pieces out of the regions you want.
+- **The clever part:** a region only scores while it's connected to your base, so one good shot can cut off everything
+  beyond it.
+- **Winning:** reach a points total, or take the enemy base.
+
+Still open: a military look or something more playful, and a campaign map to conquer battle by battle.
+
+To watch: it could get slow.
+
+### Capture the flag
+
+_Talked through._ A heist and a chase, also without football.
+
+- **The goal:** take the enemy flag and bring it home.
+- **The choice:** how many pieces attack, and how many stay to guard.
+- **The carrier:** touching the flag picks it up, but the carrier only has short shots, so the others protect it.
+- **The twist:** a good hit knocks the flag loose, and anyone can grab it.
+
+Still open: a mode of its own, or a special mission in the Territory campaign.
+
+To watch: both sides might only defend.
 
 ### Puzzles
 
